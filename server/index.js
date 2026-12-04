@@ -1,3 +1,4 @@
+const fs = require('fs');
 const path = require('path');
 const http = require('http');
 const express = require('express');
@@ -9,10 +10,41 @@ const app = express();
 app.use(cors());
 
 const publicDir = path.join(__dirname, '..', 'public');
+const defaultSoundsDir = path.join(__dirname, '..', 'sonido-default');
+
+// Serve real MP3/WAV/OGG sounds from /sonido-default folder dynamically!
+if (fs.existsSync(defaultSoundsDir)) {
+  app.use('/sonido-default', express.static(defaultSoundsDir));
+}
+
+function listDefaultSounds() {
+  if (!fs.existsSync(defaultSoundsDir)) return [];
+  const allowed = new Set(['.mp3', '.wav', '.ogg', '.webm', '.m4a']);
+  return fs
+    .readdirSync(defaultSoundsDir)
+    .filter((file) => allowed.has(path.extname(file).toLowerCase()))
+    .sort()
+    .map((file) => {
+      const base = path.basename(file, path.extname(file));
+      const label = base
+        .replace(/[-_]+/g, ' ')
+        .replace(/\b\w/g, (c) => c.toUpperCase());
+      return {
+        id: file,
+        label,
+        url: `/sonido-default/${encodeURIComponent(file)}`
+      };
+    });
+}
+
+app.get('/api/default-sounds', (req, res) => {
+  res.json({ sounds: listDefaultSounds() });
+});
+
 app.use(express.static(publicDir));
 
 app.get('/api/health', (req, res) => {
-  res.json({ status: 'ok', rooms: rooms.size });
+  res.json({ status: 'ok', rooms: rooms.size, defaultSounds: listDefaultSounds().length });
 });
 
 app.get('*', (req, res) => {
@@ -25,11 +57,11 @@ const io = new Server(server, {
     origin: '*',
     methods: ['GET', 'POST']
   },
-  maxHttpBufferSize: 1e6 // 1MB max for voice scare clips
+  maxHttpBufferSize: 1e6
 });
 
-const rooms = new Map(); // code -> SpiderRoom
-const socketRoom = new Map(); // socketId -> code
+const rooms = new Map();
+const socketRoom = new Map();
 
 function deleteRoom(code) {
   const room = rooms.get(code);
@@ -42,7 +74,7 @@ function deleteRoom(code) {
 io.on('connection', (socket) => {
   socket.on('create_room', ({ name }, callback) => {
     const code = generateRoomCode(rooms);
-    const room = new SpiderRoom(code, io, deleteRoom);
+    const room = new SpiderRoom(code, io, deleteRoom, listDefaultSounds);
     rooms.set(code, room);
 
     const res = room.addPlayer(socket.id, name);
@@ -169,5 +201,5 @@ io.on('connection', (socket) => {
 
 const PORT = process.env.PORT || 3000;
 server.listen(PORT, '0.0.0.0', () => {
-  console.log(`\n🕷️  SPIDER ROULETTE Server listo en http://localhost:${PORT}\n`);
+  console.log(`\n🕷️  SPIDER ROULETTE Server listo en http://localhost:${PORT} (${listDefaultSounds().length} sonidos default cargados)\n`);
 });

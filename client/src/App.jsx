@@ -96,26 +96,33 @@ export default function App() {
       sceneRef.current?.triggerCupLift(cupIndex);
     });
 
+    socket.on('cups_lifting_multi', ({ cupIndices }) => {
+      sceneRef.current?.setRemoteHover(null, -1);
+      sceneRef.current?.triggerMultiCupLift(cupIndices);
+    });
+
     socket.on('cup_revealed', (payload) => {
       sceneRef.current?.triggerCupReveal(payload);
 
       if (payload.hasSpider) {
-        if (payload.blockedByShield) {
-          soundEngine.playShieldBlock();
-        } else {
-          soundEngine.playScare({
-            audioData: payload.scareAudio,
-            preset: payload.scarePreset || 'random',
-            pitch: payload.scarePitch || 'normal',
-            isAISpider: Boolean(payload.isAISpider)
+        if (!payload.extraMultiPop) {
+          if (payload.blockedByShield) {
+            soundEngine.playShieldBlock();
+          } else {
+            soundEngine.playScare({
+              audioData: payload.scareAudio,
+              scareUrl: payload.scareUrl,
+              pitch: payload.scarePitch || 'normal',
+              isAISpider: Boolean(payload.isAISpider)
+            });
+          }
+          setScare({
+            ...payload,
+            hasCustomVoice: Boolean(payload.scareAudio)
           });
+          setTimeout(() => setScare(null), payload.blockedByShield ? 1900 : 2800);
         }
-        setScare({
-          ...payload,
-          hasCustomVoice: Boolean(payload.scareAudio)
-        });
-        setTimeout(() => setScare(null), payload.blockedByShield ? 1900 : 2700);
-      } else {
+      } else if (!payload.silentMulti) {
         soundEngine.playSafeCup();
       }
     });
@@ -197,26 +204,8 @@ export default function App() {
         }
 
         if (st.phase === 'playing' && st.currentTurnPlayerId === st.yourId) {
-          if (st.turnStage === 'card_peek') {
+          if (st.turnStage === 'card_peek' || st.turnStage === 'pick_pattern') {
             socketRef.current?.emit('card_target', { cupIndex });
-            return;
-          }
-          if (st.turnStage === 'card_swap') {
-            const first = swapFirstCupRef.current;
-            if (first === -1) {
-              setSwapFirstCup(cupIndex);
-              sceneRef.current?.setSwapFirstCup(cupIndex);
-            } else if (first === cupIndex) {
-              setSwapFirstCup(-1);
-              sceneRef.current?.setSwapFirstCup(-1);
-            } else {
-              socketRef.current?.emit('card_target', {
-                cupIndex: first,
-                cupIndexB: cupIndex
-              });
-              setSwapFirstCup(-1);
-              sceneRef.current?.setSwapFirstCup(-1);
-            }
             return;
           }
           if (st.turnStage === 'pick_cup') {

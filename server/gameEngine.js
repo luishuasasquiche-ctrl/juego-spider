@@ -1,6 +1,7 @@
 // Authoritative Spider Roulette Game Engine
-// Features: Cup vs Action Pack (44/56 dynamic odds), Illustrated Cards + FLIP 3,
-// Duplicate-Cup Spider Scattering (preserving player voice), Loud AI Screams, and Delayed Fake-Out Jumpscares!
+// Features: Real MP3s from sonido-default, Cup vs Action Pack (44/56 dynamic odds),
+// Illustrated Cards (no swap/shuffle; added FILA DE 4 & CUADRADO 2x2!),
+// Duplicate-Cup Spider Scattering, Loud AI Screams, and Delayed Fake-Out Jumpscares!
 
 const PLAYER_COLORS = [
   { id: 'blue', hex: '#4da6ff', name: 'Azul' },
@@ -16,16 +17,6 @@ const ACCESSORIES = ['none', 'horns', 'beanie', 'crown', 'glasses', 'mummy'];
 const BOT_NAMES = ['AracnoBot', 'SombraBot', 'VasoBot', 'TrolBot', 'MiedoBot', 'VelozBot'];
 
 const VALID_PITCHES = ['normal', 'demon', 'chipmunk', 'robot', 'ghost'];
-const VALID_SCARE_PRESETS = [
-  'custom',
-  'random',
-  'fnaf_scream',
-  'troll_laugh',
-  'prank_moan',
-  'vine_boom_x3',
-  'red_alert',
-  'ai_scream'
-];
 
 const GOOD_CARDS = [
   {
@@ -62,13 +53,6 @@ const GOOD_CARDS = [
     title: 'OJO DE ARAÑA',
     image: '/cards/peek.jpg',
     desc: 'Espía en secreto debajo de 1 vaso de la mesa y pasas turno.'
-  },
-  {
-    id: 'swap',
-    kind: 'good',
-    title: 'CAMBIO MAESTRO',
-    image: '/cards/swap.jpg',
-    desc: 'Intercambia de lugar 2 vasos de la mesa para confundir a todos.'
   }
 ];
 
@@ -78,7 +62,7 @@ const BAD_CARDS = [
     kind: 'bad',
     title: 'DOBLE VASO',
     image: '/cards/double_pick.jpg',
-    desc: 'Mala suerte... ¡Debes levantar 2 vasos en este turno!'
+    desc: 'Mala suerte... ¡Debes levantar 2 vasos seguidos en este turno!'
   },
   {
     id: 'flip_3',
@@ -86,6 +70,20 @@ const BAD_CARDS = [
     title: 'FLIP 3',
     image: '/cards/flip_3.jpg',
     desc: '¡TERROR! Debes levantar 3 vasos en este mismo turno.'
+  },
+  {
+    id: 'row_4',
+    kind: 'bad',
+    title: 'FILA DE 4',
+    image: '/cards/row_4.svg',
+    desc: '¡PELIGRO! Elige una fila y se levantarán 4 vasos en línea a la vez.'
+  },
+  {
+    id: 'square_4',
+    kind: 'bad',
+    title: 'CUADRADO 2×2',
+    image: '/cards/square_4.svg',
+    desc: '¡TRAMPA! Elige un sector y se levantará un bloque cuadrado de 4 vasos (2×2).'
   },
   {
     id: 'forced_random',
@@ -100,13 +98,6 @@ const BAD_CARDS = [
     title: 'ARAÑA IA SALVAJE',
     image: '/cards/add_spider.jpg',
     desc: 'La IA mete 1 araña furiosa extra en la mesa y debes elegir un vaso.'
-  },
-  {
-    id: 'shuffle_cups',
-    kind: 'bad',
-    title: 'TERREMOTO',
-    image: '/cards/shuffle_cups.jpg',
-    desc: '¡Varios vasos se revuelven en la mesa! Ahora debes levantar 1 vaso.'
   }
 ];
 
@@ -128,11 +119,40 @@ function getGridDimensions(gridSize) {
   return { rows: 5, cols: 6, total: 30 };
 }
 
+// Compute the exact 4 cup indices for row_4 or square_4 given an anchor cup index
+function getPatternCupIndices(anchorIndex, pattern, rows, cols) {
+  const r = Math.floor(anchorIndex / cols);
+  const c = anchorIndex % cols;
+
+  if (pattern === 'row_4') {
+    const startCol = Math.min(c, Math.max(0, cols - 4));
+    const list = [];
+    for (let k = 0; k < 4 && startCol + k < cols; k++) {
+      list.push(r * cols + (startCol + k));
+    }
+    return list;
+  }
+
+  if (pattern === 'square_4') {
+    const startRow = Math.min(r, Math.max(0, rows - 2));
+    const startCol = Math.min(c, Math.max(0, cols - 2));
+    return [
+      startRow * cols + startCol,
+      startRow * cols + (startCol + 1),
+      (startRow + 1) * cols + startCol,
+      (startRow + 1) * cols + (startCol + 1)
+    ];
+  }
+
+  return [anchorIndex];
+}
+
 class SpiderRoom {
-  constructor(code, io, onEmpty) {
+  constructor(code, io, onEmpty, getDefaultSoundsFn) {
     this.code = code;
     this.io = io;
     this.onEmpty = onEmpty;
+    this.getDefaultSounds = getDefaultSoundsFn || (() => []);
     this.phase = 'lobby';
     this.round = 1;
     this.hostId = null;
@@ -152,8 +172,9 @@ class SpiderRoom {
     this.turnOrder = [];
     this.currentTurnIndex = 0;
 
-    // Action Pack odds: slightly more likely to be BAD (44% Good / 56% Bad!)
-    this.turnStage = 'pick_cup'; // choose | pack_reveal | pick_cup | card_peek | card_swap
+    // Action Pack odds: slightly more likely to be BAD (44% Good / 56% Bad)
+    this.turnStage = 'pick_cup'; // choose | pack_reveal | pick_cup | card_peek | pick_pattern
+    this.pickPattern = null; // null | 'row_4' | 'square_4'
     this.packGoodChance = 44;
     this.picksRemaining = 1;
     this.activePackCard = null;
@@ -164,6 +185,24 @@ class SpiderRoom {
     this.phaseTimer = null;
     this.botTimers = [];
     this.winnerId = null;
+  }
+
+  pickDefaultSoundUrl(preferredId = 'random', isAI = false) {
+    const sounds = this.getDefaultSounds();
+    if (!sounds || sounds.length === 0) return null;
+
+    if (isAI) {
+      // Prefer fnfa.mp3 for loud scary AI screamer if available!
+      const fnaf = sounds.find((s) => s.id.toLowerCase().includes('fnfa') || s.id.toLowerCase().includes('fnaf'));
+      if (fnaf) return fnaf.url;
+    }
+
+    if (preferredId && preferredId !== 'random' && preferredId !== 'custom') {
+      const exact = sounds.find((s) => s.id === preferredId);
+      if (exact) return exact.url;
+    }
+
+    return sounds[Math.floor(Math.random() * sounds.length)].url;
   }
 
   getPlayerCount() {
@@ -179,8 +218,8 @@ class SpiderRoom {
   }
 
   pickAvailableColor() {
-    const used = new Set([...this.players.values()].map(p => p.color));
-    const free = PLAYER_COLORS.find(c => !used.has(c.hex));
+    const used = new Set([...this.players.values()].map((p) => p.color));
+    const free = PLAYER_COLORS.find((c) => !used.has(c.hex));
     return free ? free.hex : PLAYER_COLORS[this.players.size % PLAYER_COLORS.length].hex;
   }
 
@@ -218,8 +257,8 @@ class SpiderRoom {
     if (this.phase !== 'lobby') return { error: 'Solo se pueden añadir bots en el lobby.' };
 
     const botId = `bot_${Date.now()}_${Math.floor(Math.random() * 9999)}`;
-    const usedNames = new Set([...this.players.values()].map(p => p.name));
-    const botName = BOT_NAMES.find(n => !usedNames.has(n)) || `Bot_${this.players.size + 1}`;
+    const usedNames = new Set([...this.players.values()].map((p) => p.name));
+    const botName = BOT_NAMES.find((n) => !usedNames.has(n)) || `Bot_${this.players.size + 1}`;
 
     const bot = {
       id: botId,
@@ -231,7 +270,7 @@ class SpiderRoom {
       lives: this.settings.lives,
       shield: false,
       hasScareAudio: false,
-      scarePreset: 'ai_scream', // AI bots ALWAYS use loud AI screamer!
+      scarePreset: 'fnfa.mp3',
       scarePitch: 'normal',
       spidersPlaced: [],
       readyHiding: false,
@@ -265,11 +304,11 @@ class SpiderRoom {
     }
 
     if (this.hostId === socketId) {
-      const nextHuman = [...this.players.values()].find(p => !p.isBot && p.connected);
+      const nextHuman = [...this.players.values()].find((p) => !p.isBot && p.connected);
       this.hostId = nextHuman ? nextHuman.id : null;
     }
 
-    if (this.getHumanCount() === 0 || [...this.players.values()].every(p => p.isBot || !p.connected)) {
+    if (this.getHumanCount() === 0 || [...this.players.values()].every((p) => p.isBot || !p.connected)) {
       this.cleanup();
       if (this.onEmpty) this.onEmpty(this.code);
       return;
@@ -292,7 +331,7 @@ class SpiderRoom {
   updatePlayerProfile(socketId, { color, accessory, name }) {
     const p = this.players.get(socketId);
     if (!p || this.phase !== 'lobby') return;
-    if (color && PLAYER_COLORS.some(c => c.hex === color)) p.color = color;
+    if (color && PLAYER_COLORS.some((c) => c.hex === color)) p.color = color;
     if (accessory && ACCESSORIES.includes(accessory)) p.accessory = accessory;
     if (name && typeof name === 'string') {
       const clean = name.trim().slice(0, 16);
@@ -306,9 +345,13 @@ class SpiderRoom {
     if (!p) return;
 
     const safePitch = VALID_PITCHES.includes(pitch) ? pitch : p.scarePitch || 'normal';
-    const safePreset = VALID_SCARE_PRESETS.includes(preset) ? preset : p.scarePreset || 'random';
     p.scarePitch = safePitch;
-    p.scarePreset = safePreset;
+
+    if (typeof preset === 'string' && preset.length <= 120) {
+      const sounds = this.getDefaultSounds();
+      const validIds = new Set(['custom', 'random', ...sounds.map((s) => s.id)]);
+      if (validIds.has(preset)) p.scarePreset = preset;
+    }
 
     if (audioData === null) {
       this.scareClips.delete(socketId);
@@ -346,7 +389,7 @@ class SpiderRoom {
 
     this.round = 1;
     this.winnerId = null;
-    this.packGoodChance = 44; // Slightly more likely to be BAD (44% Good / 56% Bad)
+    this.packGoodChance = 44;
 
     for (const p of this.players.values()) {
       p.alive = true;
@@ -373,6 +416,7 @@ class SpiderRoom {
     this.cups = [];
     this.activePackCard = null;
     this.pendingCardRef = null;
+    this.pickPattern = null;
     for (const [id, p] of this.players.entries()) {
       if (!p.isBot && !p.connected) {
         this.players.delete(id);
@@ -406,6 +450,7 @@ class SpiderRoom {
     this.resolving = false;
     this.activePackCard = null;
     this.pendingCardRef = null;
+    this.pickPattern = null;
     this.phaseEndsAt = Date.now() + 3400;
     this.io.to(this.code).emit('round_intro', { round: this.round, totalCups: total });
     this.broadcastState();
@@ -485,7 +530,7 @@ class SpiderRoom {
 
   checkAllFinishedHiding() {
     if (this.phase !== 'hiding') return;
-    const allReady = [...this.players.values()].every(p => !p.alive || p.readyHiding);
+    const allReady = [...this.players.values()].every((p) => !p.alive || p.readyHiding);
     if (allReady) {
       this.clearTimers();
       this.phaseTimer = setTimeout(() => {
@@ -509,22 +554,18 @@ class SpiderRoom {
     }
   }
 
-  // If 2+ players put spiders under the SAME cup, scatter extra spiders to random empty cups
-  // while preserving one of the colliding players' voice/owner!
   scatterDuplicateSpiders() {
     let movedCount = 0;
     for (const cup of this.cups) {
       if (cup.spiders.length > 1) {
-        // Shuffle owners in this cup so which one stays & which one moves is random
         cup.spiders.sort(() => Math.random() - 0.5);
         while (cup.spiders.length > 1) {
-          const emptyCups = this.cups.filter(c => c.spiders.length === 0 && !c.opened);
+          const emptyCups = this.cups.filter((c) => c.spiders.length === 0 && !c.opened);
           if (emptyCups.length === 0) break;
           const movedOwnerId = cup.spiders.pop();
           const destCup = emptyCups[Math.floor(Math.random() * emptyCups.length)];
           destCup.spiders.push(movedOwnerId);
 
-          // Update owner's spidersPlaced record so voice & owner stay linked cleanly
           const owner = this.players.get(movedOwnerId);
           if (owner) {
             const oldPos = owner.spidersPlaced.indexOf(cup.index);
@@ -566,8 +607,8 @@ class SpiderRoom {
   }
 
   checkBoardRefillNeeded() {
-    const closedCups = this.cups.filter(c => !c.opened);
-    const closedSafe = closedCups.filter(c => c.spiders.length === 0);
+    const closedCups = this.cups.filter((c) => !c.opened);
+    const closedSafe = closedCups.filter((c) => c.spiders.length === 0);
     if (closedCups.length <= 1 || closedSafe.length === 0) {
       this.round += 1;
       this.io.to(this.code).emit('board_refill', { round: this.round });
@@ -592,6 +633,7 @@ class SpiderRoom {
 
     this.resolving = false;
     this.picksRemaining = 1;
+    this.pickPattern = null;
     this.activePackCard = null;
     this.pendingCardRef = null;
 
@@ -653,28 +695,24 @@ class SpiderRoom {
 
     let card;
     if (isGood) {
-      const closedSpiders = this.cups.filter(c => !c.opened && c.spiders.length > 0);
-      const closedCups = this.cups.filter(c => !c.opened);
-      const validGoods = GOOD_CARDS.filter(c => {
+      const closedSpiders = this.cups.filter((c) => !c.opened && c.spiders.length > 0);
+      const validGoods = GOOD_CARDS.filter((c) => {
         if (c.id === 'radar' && closedSpiders.length === 0) return false;
-        if (c.id === 'swap' && closedCups.length < 2) return false;
         return true;
       });
       card = validGoods[Math.floor(Math.random() * validGoods.length)] || GOOD_CARDS[0];
-      // Good card came out: lower good chance slightly (-5%, floor 26%)
       this.packGoodChance = Math.max(26, this.packGoodChance - 5);
     } else {
-      const closedEmpty = this.cups.filter(c => !c.opened && c.spiders.length === 0);
-      const closedCups = this.cups.filter(c => !c.opened);
-      const validBads = BAD_CARDS.filter(c => {
+      const closedEmpty = this.cups.filter((c) => !c.opened && c.spiders.length === 0);
+      const closedCups = this.cups.filter((c) => !c.opened);
+      const validBads = BAD_CARDS.filter((c) => {
         if (c.id === 'double_pick' && closedCups.length < 2) return false;
         if (c.id === 'flip_3' && closedCups.length < 3) return false;
+        if ((c.id === 'row_4' || c.id === 'square_4') && closedCups.length < 4) return false;
         if (c.id === 'add_spider' && closedEmpty.length === 0) return false;
-        if (c.id === 'shuffle_cups' && closedCups.length < 4) return false;
         return true;
       });
       card = validBads[Math.floor(Math.random() * validBads.length)] || BAD_CARDS[0];
-      // Bad card came out: increase good chance slightly (+4%, cap 68%)
       this.packGoodChance = Math.min(68, this.packGoodChance + 4);
     }
 
@@ -695,8 +733,7 @@ class SpiderRoom {
     });
     this.broadcastState();
 
-    // Auto-continue after 4.2s (or earlier when active player clicks OK!)
-    const autoDelay = player.isBot ? 2600 : 4400;
+    const autoDelay = player.isBot ? 2500 : 4400;
     this.phaseTimer = setTimeout(() => {
       if (this.pendingCardRef) {
         const { player: pRef, card: cRef } = this.pendingCardRef;
@@ -721,22 +758,14 @@ class SpiderRoom {
 
     if (card.id === 'shield') {
       player.shield = true;
-      this.io.to(this.code).emit('powerup_used', {
-        playerId: player.id,
-        playerName: player.name,
-        type: 'shield'
-      });
+      this.io.to(this.code).emit('powerup_used', { playerId: player.id, playerName: player.name, type: 'shield' });
       this.broadcastState();
       this.phaseTimer = setTimeout(() => this.advanceTurn(), 1100);
       return;
     }
 
     if (card.id === 'skip_turn') {
-      this.io.to(this.code).emit('powerup_used', {
-        playerId: player.id,
-        playerName: player.name,
-        type: 'skip'
-      });
+      this.io.to(this.code).emit('powerup_used', { playerId: player.id, playerName: player.name, type: 'skip' });
       this.advanceTurn();
       return;
     }
@@ -747,20 +776,16 @@ class SpiderRoom {
       } else {
         player.shield = true;
       }
-      this.io.to(this.code).emit('powerup_used', {
-        playerId: player.id,
-        playerName: player.name,
-        type: 'heal'
-      });
+      this.io.to(this.code).emit('powerup_used', { playerId: player.id, playerName: player.name, type: 'heal' });
       this.broadcastState();
       this.phaseTimer = setTimeout(() => this.advanceTurn(), 1100);
       return;
     }
 
     if (card.id === 'radar') {
-      const spiderCups = this.cups.filter(c => !c.opened && c.spiders.length > 0);
+      const spiderCups = this.cups.filter((c) => !c.opened && c.spiders.length > 0);
       if (spiderCups.length > 0) {
-        const opp = spiderCups.filter(c => c.spiders.some(id => id !== player.id));
+        const opp = spiderCups.filter((c) => c.spiders.some((id) => id !== player.id));
         const pool = opp.length > 0 ? opp : spiderCups;
         const target = pool[Math.floor(Math.random() * pool.length)];
         target.opened = true;
@@ -782,33 +807,12 @@ class SpiderRoom {
       this.phaseEndsAt = Date.now() + 16000;
       this.broadcastState();
       if (player.isBot) {
-        const closed = this.cups.filter(c => !c.opened);
+        const closed = this.cups.filter((c) => !c.opened);
         const pick = closed[Math.floor(Math.random() * closed.length)];
         const t = setTimeout(() => this.handleCardTarget(player.id, { cupIndex: pick.index }), 1100);
         this.botTimers.push(t);
       } else {
         this.phaseTimer = setTimeout(() => this.advanceTurn(), 16000);
-      }
-      return;
-    }
-
-    if (card.id === 'swap') {
-      this.turnStage = 'card_swap';
-      this.phaseEndsAt = Date.now() + 18000;
-      this.broadcastState();
-      if (player.isBot) {
-        const closed = this.cups.filter(c => !c.opened).sort(() => Math.random() - 0.5);
-        if (closed.length >= 2) {
-          const t = setTimeout(
-            () => this.handleCardTarget(player.id, { cupIndex: closed[0].index, cupIndexB: closed[1].index }),
-            1200
-          );
-          this.botTimers.push(t);
-        } else {
-          this.advanceTurn();
-        }
-      } else {
-        this.phaseTimer = setTimeout(() => this.advanceTurn(), 18000);
       }
       return;
     }
@@ -826,8 +830,13 @@ class SpiderRoom {
       return;
     }
 
+    if (card.id === 'row_4' || card.id === 'square_4') {
+      this.enterPatternPickStage(player, card.id, 22000);
+      return;
+    }
+
     if (card.id === 'forced_random') {
-      const closed = this.cups.filter(c => !c.opened);
+      const closed = this.cups.filter((c) => !c.opened);
       if (closed.length > 0) {
         const rand = closed[Math.floor(Math.random() * closed.length)];
         this.turnStage = 'pick_cup';
@@ -840,7 +849,7 @@ class SpiderRoom {
     }
 
     if (card.id === 'add_spider') {
-      const empty = this.cups.filter(c => !c.opened && c.spiders.length === 0);
+      const empty = this.cups.filter((c) => !c.opened && c.spiders.length === 0);
       if (empty.length > 0) {
         const chosen = empty[Math.floor(Math.random() * empty.length)];
         chosen.spiders.push('__wild__');
@@ -854,48 +863,200 @@ class SpiderRoom {
       return;
     }
 
-    if (card.id === 'shuffle_cups') {
-      const closed = this.cups.filter(c => !c.opened).sort(() => Math.random() - 0.5);
-      const pairs = Math.min(3, Math.floor(closed.length / 2));
-      for (let i = 0; i < pairs; i++) {
-        const a = closed[i * 2];
-        const b = closed[i * 2 + 1];
-        this.swapTwoCupsInternal(a.index, b.index);
-        this.io.to(this.code).emit('powerup_used', {
-          playerId: player.id,
-          playerName: player.name,
-          type: 'swap',
-          cupIndex: a.index,
-          cupIndexB: b.index,
-          silent: i > 0
-        });
-      }
-      this.broadcastState();
-      this.phaseTimer = setTimeout(() => this.enterPickCupStage(player, 22000), 900);
-      return;
-    }
-
     this.enterPickCupStage(player, 24000);
   }
 
-  swapTwoCupsInternal(idxA, idxB) {
-    const cupA = this.cups[idxA];
-    const cupB = this.cups[idxB];
-    if (!cupA || !cupB) return;
-    const tmp = cupA.spiders;
-    cupA.spiders = cupB.spiders;
-    cupB.spiders = tmp;
+  enterPatternPickStage(player, pattern, durationMs = 22000) {
+    this.clearTimers();
+    if (this.checkBoardRefillNeeded()) return;
 
-    for (const p of this.players.values()) {
-      p.spidersPlaced = p.spidersPlaced.map(idx => {
-        if (idx === idxA) return idxB;
-        if (idx === idxB) return idxA;
-        return idx;
-      });
+    this.turnStage = 'pick_pattern';
+    this.pickPattern = pattern; // 'row_4' | 'square_4'
+    this.resolving = false;
+    this.phaseEndsAt = Date.now() + durationMs;
+    this.broadcastState();
+
+    if (player.isBot) {
+      const closed = this.cups.filter((c) => !c.opened);
+      const pick = closed[Math.floor(Math.random() * closed.length)];
+      const tHover = setTimeout(() => {
+        if (this.phase === 'playing' && this.turnStage === 'pick_pattern') {
+          this.io.to(this.code).emit('player_hover', { playerId: player.id, cupIndex: pick.index });
+        }
+      }, 900);
+      const tPick = setTimeout(() => {
+        if (this.phase === 'playing' && this.turnStage === 'pick_pattern') {
+          this.handlePatternPick(player.id, pick.index);
+        }
+      }, 1900);
+      this.botTimers.push(tHover, tPick);
+    } else {
+      this.phaseTimer = setTimeout(() => {
+        const closed = this.cups.filter((c) => !c.opened);
+        if (closed.length > 0 && !this.resolving && this.turnStage === 'pick_pattern') {
+          this.handlePatternPick(player.id, closed[Math.floor(Math.random() * closed.length)].index);
+        }
+      }, durationMs);
     }
   }
 
-  handleCardTarget(socketId, { cupIndex, cupIndexB }) {
+  handlePatternPick(socketId, anchorIndex) {
+    if (this.phase !== 'playing' || this.resolving || this.turnStage !== 'pick_pattern') return;
+    if (socketId !== this.getCurrentTurnPlayerId()) return;
+    const player = this.players.get(socketId);
+    if (!player || !player.alive) return;
+
+    const { rows, cols } = getGridDimensions(this.settings.gridSize);
+    const patternIndices = getPatternCupIndices(anchorIndex, this.pickPattern, rows, cols);
+    const targets = patternIndices
+      .map((i) => this.cups[i])
+      .filter((c) => c && !c.opened);
+
+    if (targets.length === 0) return;
+
+    this.clearTimers();
+    this.resolving = true;
+
+    // Lift all 4 cups in the pattern simultaneously!
+    const targetIndices = targets.map((c) => c.index);
+    this.io.to(this.code).emit('cups_lifting_multi', {
+      playerId: socketId,
+      cupIndices: targetIndices
+    });
+
+    this.phaseTimer = setTimeout(() => {
+      this.resolvePatternReveal(player, targets);
+    }, 850);
+  }
+
+  resolvePatternReveal(player, targets) {
+    const spiderCups = [];
+    const safeCups = [];
+
+    for (const cup of targets) {
+      cup.opened = true;
+      cup.openedBy = player.id;
+      if (cup.spiders.length > 0) {
+        spiderCups.push(cup);
+      } else {
+        safeCups.push(cup);
+        player.stats.safePicks += 1;
+      }
+    }
+
+    // Vanish all safe cups immediately
+    for (const sc of safeCups) {
+      this.io.to(this.code).emit('cup_revealed', {
+        cupIndex: sc.index,
+        playerId: player.id,
+        playerName: player.name,
+        hasSpider: false,
+        silentMulti: spiderCups.length > 0
+      });
+    }
+
+    if (spiderCups.length === 0) {
+      this.pickPattern = null;
+      this.broadcastState();
+      this.phaseTimer = setTimeout(() => this.advanceTurn(), 1200);
+      return;
+    }
+
+    // One or more spiders were inside the 4-cup row/square!
+    const shouldDelay = !player.shield && Math.random() < 0.35;
+    if (shouldDelay) {
+      for (const spCup of spiderCups) {
+        this.io.to(this.code).emit('cup_fake_safe', {
+          cupIndex: spCup.index,
+          playerId: player.id,
+          playerName: player.name
+        });
+      }
+      const delayMs = 1400 + Math.floor(Math.random() * 650);
+      this.phaseTimer = setTimeout(() => {
+        this.triggerMultiSpiderHit(player, spiderCups, true);
+      }, delayMs);
+    } else {
+      this.triggerMultiSpiderHit(player, spiderCups, false);
+    }
+  }
+
+  triggerMultiSpiderHit(player, spiderCups, delayedAmbush = false) {
+    const mainCup = spiderCups[0];
+    const opponentOwners = mainCup.spiders.filter((id) => id !== player.id);
+    const mainOwnerId = opponentOwners.length > 0 ? opponentOwners[0] : mainCup.spiders[0];
+    const isWildAI = mainOwnerId === '__wild__';
+    const owner = isWildAI ? null : this.players.get(mainOwnerId);
+    const isSelfBite = mainOwnerId === player.id;
+    const isAISpider = isWildAI || Boolean(owner?.isBot);
+    const clip =
+      owner && !owner.isBot && owner.scarePreset === 'custom' ? this.scareClips.get(mainOwnerId) : null;
+
+    let blockedByShield = false;
+    let totalDamage = 0;
+
+    for (const spCup of spiderCups) {
+      if (player.shield) {
+        player.shield = false;
+        blockedByShield = true;
+        player.stats.spidersSurvived += 1;
+      } else {
+        totalDamage += 1;
+      }
+      const spOwnerId = spCup.spiders[0];
+      if (spOwnerId === player.id) {
+        player.stats.selfBites += 1;
+      } else {
+        const spOwner = this.players.get(spOwnerId);
+        if (spOwner) spOwner.stats.bitesInflicted += 1;
+      }
+    }
+
+    if (totalDamage > 0) {
+      blockedByShield = false;
+      player.lives = Math.max(0, player.lives - totalDamage);
+      if (player.lives <= 0) player.alive = false;
+    }
+
+    const scareUrl = clip
+      ? null
+      : this.pickDefaultSoundUrl(owner ? owner.scarePreset : 'random', isAISpider);
+
+    // Emit spider pop for every spider cup in the 4-cup block!
+    spiderCups.forEach((spCup, idx) => {
+      this.io.to(this.code).emit('cup_revealed', {
+        cupIndex: spCup.index,
+        playerId: player.id,
+        playerName: player.name,
+        hasSpider: true,
+        delayedAmbush,
+        isAISpider,
+        spiderCount: spiderCups.length,
+        extraMultiPop: idx > 0,
+        ownerId: mainOwnerId,
+        ownerName: isWildAI ? 'ARAÑA IA SALVAJE' : owner ? owner.name : 'Araña Salvaje',
+        ownerColor: isWildAI ? '#ef4444' : owner ? owner.color : '#ff4444',
+        isSelfBite,
+        blockedByShield,
+        eliminated: !player.alive,
+        remainingLives: player.lives,
+        scareAudio: idx === 0 && clip ? clip.audioData : null,
+        scareUrl: idx === 0 ? scareUrl : null,
+        scarePitch: clip ? clip.pitch : owner ? owner.scarePitch : 'normal'
+      });
+    });
+
+    this.pickPattern = null;
+    this.broadcastState();
+
+    this.phaseTimer = setTimeout(() => {
+      if (!this.checkWinCondition()) {
+        this.advanceTurn();
+      }
+    }, blockedByShield ? 2100 : 3200);
+  }
+
+  handleCardTarget(socketId, { cupIndex }) {
     if (this.phase !== 'playing' || this.resolving) return;
     if (socketId !== this.getCurrentTurnPlayerId()) return;
     const player = this.players.get(socketId);
@@ -925,23 +1086,8 @@ class SpiderRoom {
       return;
     }
 
-    if (this.turnStage === 'card_swap') {
-      const cupA = this.cups[cupIndex];
-      const cupB = this.cups[cupIndexB];
-      if (!cupA || !cupB || cupA.opened || cupB.opened || cupIndex === cupIndexB) return;
-      this.clearTimers();
-      this.resolving = true;
-
-      this.swapTwoCupsInternal(cupIndex, cupIndexB);
-      this.io.to(this.code).emit('powerup_used', {
-        playerId: socketId,
-        playerName: player.name,
-        type: 'swap',
-        cupIndex,
-        cupIndexB
-      });
-      this.broadcastState();
-      this.phaseTimer = setTimeout(() => this.advanceTurn(), 1200);
+    if (this.turnStage === 'pick_pattern') {
+      this.handlePatternPick(socketId, cupIndex);
     }
   }
 
@@ -950,6 +1096,7 @@ class SpiderRoom {
     if (this.checkBoardRefillNeeded()) return;
 
     this.turnStage = 'pick_cup';
+    this.pickPattern = null;
     this.resolving = false;
     this.phaseEndsAt = Date.now() + durationMs;
     this.broadcastState();
@@ -958,7 +1105,7 @@ class SpiderRoom {
       this.scheduleBotPickCup(player);
     } else {
       this.phaseTimer = setTimeout(() => {
-        const choices = this.cups.filter(c => !c.opened);
+        const choices = this.cups.filter((c) => !c.opened);
         if (choices.length > 0 && !this.resolving) {
           const rand = choices[Math.floor(Math.random() * choices.length)];
           this.pickCup(player.id, rand.index);
@@ -968,10 +1115,10 @@ class SpiderRoom {
   }
 
   scheduleBotPickCup(bot) {
-    const closedCups = this.cups.filter(c => !c.opened);
+    const closedCups = this.cups.filter((c) => !c.opened);
     if (closedCups.length === 0) return;
 
-    const preferred = closedCups.filter(c => !bot.spidersPlaced.includes(c.index));
+    const preferred = closedCups.filter((c) => !bot.spidersPlaced.includes(c.index));
     const pool = preferred.length > 0 && Math.random() < 0.88 ? preferred : closedCups;
 
     const hoverSteps = 2 + Math.floor(Math.random() * 2);
@@ -1041,11 +1188,9 @@ class SpiderRoom {
     this.picksRemaining = Math.max(0, this.picksRemaining - 1);
 
     if (cup.spiders.length > 0) {
-      // 38% chance of DELAYED FAKE-OUT JUMPSCARE (cup disappears like empty... THEN AMBUSHES!)
       const shouldDelayAmbush = !player.shield && Math.random() < 0.38;
 
       if (shouldDelayAmbush) {
-        // Fake empty cup vanish first!
         this.io.to(this.code).emit('cup_fake_safe', {
           cupIndex: cup.index,
           playerId: player.id,
@@ -1059,7 +1204,6 @@ class SpiderRoom {
         this.triggerSpiderHit(player, cup, false);
       }
     } else {
-      // SAFE CUP!
       player.stats.safePicks += 1;
       this.io.to(this.code).emit('cup_revealed', {
         cupIndex: cup.index,
@@ -1081,13 +1225,14 @@ class SpiderRoom {
   }
 
   triggerSpiderHit(player, cup, delayedAmbush = false) {
-    const opponentOwners = cup.spiders.filter(id => id !== player.id);
+    const opponentOwners = cup.spiders.filter((id) => id !== player.id);
     const mainOwnerId = opponentOwners.length > 0 ? opponentOwners[0] : cup.spiders[0];
     const isWildAI = mainOwnerId === '__wild__';
     const owner = isWildAI ? null : this.players.get(mainOwnerId);
     const isSelfBite = mainOwnerId === player.id;
     const isAISpider = isWildAI || Boolean(owner?.isBot);
-    const clip = owner && !owner.isBot && owner.scarePreset === 'custom' ? this.scareClips.get(mainOwnerId) : null;
+    const clip =
+      owner && !owner.isBot && owner.scarePreset === 'custom' ? this.scareClips.get(mainOwnerId) : null;
 
     let blockedByShield = false;
     if (player.shield) {
@@ -1106,6 +1251,10 @@ class SpiderRoom {
       }
     }
 
+    const scareUrl = clip
+      ? null
+      : this.pickDefaultSoundUrl(owner ? owner.scarePreset : 'random', isAISpider);
+
     this.io.to(this.code).emit('cup_revealed', {
       cupIndex: cup.index,
       playerId: player.id,
@@ -1122,7 +1271,7 @@ class SpiderRoom {
       eliminated: !player.alive,
       remainingLives: player.lives,
       scareAudio: clip ? clip.audioData : null,
-      scarePreset: isAISpider ? 'ai_scream' : owner ? owner.scarePreset : 'random',
+      scareUrl,
       scarePitch: clip ? clip.pitch : owner ? owner.scarePitch : 'normal'
     });
 
@@ -1162,13 +1311,14 @@ class SpiderRoom {
   }
 
   checkWinCondition() {
-    const alivePlayers = [...this.players.values()].filter(p => p.alive);
+    const alivePlayers = [...this.players.values()].filter((p) => p.alive);
     if (alivePlayers.length <= 1) {
       this.clearTimers();
       this.phase = 'gameover';
       this.resolving = false;
       this.activePackCard = null;
       this.pendingCardRef = null;
+      this.pickPattern = null;
       this.winnerId = alivePlayers.length === 1 ? alivePlayers[0].id : null;
       this.broadcastState();
       return true;
@@ -1184,7 +1334,7 @@ class SpiderRoom {
     for (const [viewerId, viewer] of this.players.entries()) {
       if (viewer.isBot || !viewer.connected) continue;
 
-      const sanitizedPlayers = [...this.players.values()].map(p => ({
+      const sanitizedPlayers = [...this.players.values()].map((p) => ({
         id: p.id,
         name: p.name,
         isBot: p.isBot,
@@ -1206,7 +1356,7 @@ class SpiderRoom {
       const showOwnSpiders =
         this.phase === 'hiding' || (this.phase === 'playing' && !this.settings.memoryMode);
 
-      const sanitizedCups = this.cups.map(c => ({
+      const sanitizedCups = this.cups.map((c) => ({
         index: c.index,
         opened: c.opened,
         openedBy: c.openedBy,
@@ -1226,6 +1376,7 @@ class SpiderRoom {
         turnOrder: this.turnOrder,
         currentTurnPlayerId: activeTurnId,
         turnStage: this.turnStage,
+        pickPattern: this.pickPattern,
         packGoodChance: this.packGoodChance,
         picksRemaining: this.picksRemaining,
         activePackCard: this.activePackCard,

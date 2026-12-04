@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import {
   Mic,
   Square,
@@ -13,14 +13,10 @@ import {
   Eye,
   EyeOff,
   Palette,
-  Sparkles
+  Volume2
 } from 'lucide-react';
 import { ScareRecorder } from '../audio/scareRecorder';
-import {
-  soundEngine,
-  SCARE_PRESET_OPTIONS,
-  VOICE_TONE_OPTIONS
-} from '../audio/soundEngine';
+import { soundEngine, VOICE_TONE_OPTIONS } from '../audio/soundEngine';
 import { VolumeControl } from './VolumeControl';
 
 const COLORS = [
@@ -139,7 +135,8 @@ export function LobbyScreen({
   const [showCustomizer, setShowCustomizer] = useState(false);
   const [showScareStudio, setShowScareStudio] = useState(false);
 
-  const [scareTab, setScareTab] = useState('voice'); // 'voice' | 'meme'
+  const [scareTab, setScareTab] = useState('voice'); // 'voice' | 'default'
+  const [defaultSounds, setDefaultSounds] = useState([]);
   const [recording, setRecording] = useState(false);
   const [micLevel, setMicLevel] = useState(0);
   const [micError, setMicError] = useState('');
@@ -150,6 +147,16 @@ export function LobbyScreen({
   const recorderRef = useRef(null);
   const me = state.players.find((p) => p.id === state.yourId);
   const isHost = state.hostId === state.yourId;
+
+  // Load real MP3 list from /sonido-default dynamically!
+  useEffect(() => {
+    fetch('/api/default-sounds')
+      .then((r) => r.json())
+      .then((data) => {
+        if (Array.isArray(data.sounds)) setDefaultSounds(data.sounds);
+      })
+      .catch(() => {});
+  }, []);
 
   const copyInviteLink = () => {
     const url = `${window.location.origin}${window.location.pathname}?room=${state.code}`;
@@ -189,19 +196,32 @@ export function LobbyScreen({
     );
   };
 
+  const previewPreset = (presetId, usePitch = pitch) => {
+    if (defaultSounds.length === 0) return;
+    const target =
+      presetId === 'random'
+        ? defaultSounds[Math.floor(Math.random() * defaultSounds.length)]
+        : defaultSounds.find((s) => s.id === presetId) || defaultSounds[0];
+    if (target) {
+      soundEngine.playAudioSource(target.url, usePitch, 1.0);
+    }
+  };
+
   const changePitch = (newPitch) => {
     setPitch(newPitch);
     if (scareTab === 'voice' && localScareUrl) {
       onSetScareAudio({ audioData: localScareUrl, pitch: newPitch, preset: 'custom' });
+      soundEngine.playAudioSource(localScareUrl, newPitch, 1.0);
     } else {
       onSetScareAudio({ pitch: newPitch, preset: selectedPreset });
+      previewPreset(selectedPreset, newPitch);
     }
   };
 
   const choosePreset = (presetId) => {
     setSelectedPreset(presetId);
     onSetScareAudio({ preset: presetId, pitch });
-    soundEngine.playPresetScare(presetId, pitch);
+    previewPreset(presetId, pitch);
   };
 
   const clearScare = () => {
@@ -210,9 +230,15 @@ export function LobbyScreen({
     onSetScareAudio({ audioData: null, pitch: 'normal', preset: 'random' });
   };
 
+  const currentPresetLabel =
+    me?.hasScareAudio && me?.scarePreset === 'custom'
+      ? `🎙️ Tu voz (${pitch})`
+      : me?.scarePreset && me.scarePreset !== 'random'
+        ? `🔊 ${defaultSounds.find((s) => s.id === me.scarePreset)?.label || me.scarePreset}`
+        : '🎲 Sonido Random';
+
   return (
     <div className="lobby-screen">
-      {/* Giant Iconic Spiderweb Background SVG */}
       <svg
         style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'none' }}
         viewBox="0 0 1200 760"
@@ -240,10 +266,7 @@ export function LobbyScreen({
       {/* Clean Minimal Top Bar */}
       <div className="lobby-header">
         <div className="lobby-top-left-bar">
-          <button
-            className="btn btn-compact"
-            onClick={() => setShowCustomizer((v) => !v)}
-          >
+          <button className="btn btn-compact" onClick={() => setShowCustomizer((v) => !v)}>
             <Palette size={16} color={me?.color || '#ffd93d'} />
             <span>PERSONAJE</span>
           </button>
@@ -259,7 +282,6 @@ export function LobbyScreen({
 
         <h1 className="lobby-title font-display">LOBBY...</h1>
 
-        {/* Clean Iconic Tilted Scare Trigger Button (opens Studio Modal so web stays clean!) */}
         <div className="lobby-top-right-col">
           <button
             type="button"
@@ -271,13 +293,10 @@ export function LobbyScreen({
               SUSTOS Y VOCES
             </span>
             <span style={{ fontSize: '0.72rem', color: '#fef08a', fontWeight: 600 }}>
-              {me?.hasScareAudio && me?.scarePreset === 'custom'
-                ? `🎙️ Tu voz (${pitch})`
-                : `🎭 ${SCARE_PRESET_OPTIONS.find((o) => o.id === (me?.scarePreset || 'random'))?.label || 'Random'}`}
+              {currentPresetLabel}
             </span>
           </button>
 
-          {/* Compact Player List on the right like original video */}
           <div className="lobby-roster-clean">
             {state.players.map((p) => (
               <div key={p.id} className="roster-line">
@@ -341,7 +360,7 @@ export function LobbyScreen({
         </div>
       )}
 
-      {/* Center Stage: Tangled Players on the Giant Web (labels always upright!) */}
+      {/* Center Stage: Tangled Players on the Giant Web */}
       <div className="web-stage">
         {state.players.map((p, idx) => {
           const slot = WEB_SLOTS[idx % WEB_SLOTS.length];
@@ -430,7 +449,7 @@ export function LobbyScreen({
         </div>
       </div>
 
-      {/* Scare & Voice Studio Modal (Voice Recording + 5 Tones + Memes/Screamers!) */}
+      {/* Scare & Voice Studio Modal (Mic Recording + Real MP3s from sonido-default!) */}
       {showScareStudio && (
         <div className="modal-backdrop" onClick={() => setShowScareStudio(false)}>
           <div className="modal-card" style={{ maxWidth: 480 }} onClick={(e) => e.stopPropagation()}>
@@ -443,7 +462,6 @@ export function LobbyScreen({
               </button>
             </div>
 
-            {/* Tabs: Record Your Voice vs Meme/Screamer Presets */}
             <div className="studio-tabs">
               <button
                 className={`studio-tab ${scareTab === 'voice' ? 'active' : ''}`}
@@ -453,11 +471,11 @@ export function LobbyScreen({
                 Grabar mi Voz
               </button>
               <button
-                className={`studio-tab ${scareTab === 'meme' ? 'active' : ''}`}
-                onClick={() => setScareTab('meme')}
+                className={`studio-tab ${scareTab === 'default' ? 'active' : ''}`}
+                onClick={() => setScareTab('default')}
               >
-                <Sparkles size={15} />
-                Jumpscares y Memes
+                <Volume2 size={15} />
+                Sonidos Default ({defaultSounds.length})
               </button>
             </div>
 
@@ -489,9 +507,7 @@ export function LobbyScreen({
                     <>
                       <button
                         className="btn"
-                        onClick={() =>
-                          soundEngine.playScare({ audioData: localScareUrl, preset: 'custom', pitch })
-                        }
+                        onClick={() => soundEngine.playAudioSource(localScareUrl, pitch, 1.0)}
                         title="Escuchar grabación"
                       >
                         <Play size={16} />
@@ -503,7 +519,6 @@ export function LobbyScreen({
                   )}
                 </div>
 
-                {/* 5 Voice Tones! */}
                 <div style={{ marginTop: 14 }}>
                   <div style={{ fontSize: '0.76rem', color: '#a1a1aa', textTransform: 'uppercase', marginBottom: 6 }}>
                     Tono de voz (5 efectos)
@@ -513,12 +528,7 @@ export function LobbyScreen({
                       <button
                         key={opt.id}
                         className={`pitch-pill ${pitch === opt.id ? 'active' : ''}`}
-                        onClick={() => {
-                          changePitch(opt.id);
-                          if (localScareUrl) {
-                            soundEngine.playScare({ audioData: localScareUrl, preset: 'custom', pitch: opt.id });
-                          }
-                        }}
+                        onClick={() => changePitch(opt.id)}
                       >
                         {opt.label}
                       </button>
@@ -529,16 +539,23 @@ export function LobbyScreen({
             ) : (
               <div style={{ marginTop: 14 }}>
                 <p style={{ fontSize: '0.84rem', color: '#d4d4d8', marginBottom: 10 }}>
-                  Elige un Jumpscare o Meme de trolleo (clic para seleccionarlo y escucharlo):
+                  Sonidos cargados desde tu carpeta <strong>sonido-default</strong> (clic para elegir y escuchar):
                 </p>
                 <div className="preset-grid">
-                  {SCARE_PRESET_OPTIONS.map((opt) => (
+                  <button
+                    className={`preset-btn ${selectedPreset === 'random' ? 'active' : ''}`}
+                    onClick={() => choosePreset('random')}
+                  >
+                    <span>🎲 Aleatorio (Random)</span>
+                    <Play size={13} />
+                  </button>
+                  {defaultSounds.map((snd) => (
                     <button
-                      key={opt.id}
-                      className={`preset-btn ${selectedPreset === opt.id ? 'active' : ''}`}
-                      onClick={() => choosePreset(opt.id)}
+                      key={snd.id}
+                      className={`preset-btn ${selectedPreset === snd.id ? 'active' : ''}`}
+                      onClick={() => choosePreset(snd.id)}
                     >
-                      <span>{opt.label}</span>
+                      <span>🔊 {snd.label}</span>
                       <Play size={13} />
                     </button>
                   ))}
@@ -546,17 +563,14 @@ export function LobbyScreen({
 
                 <div style={{ marginTop: 14 }}>
                   <div style={{ fontSize: '0.76rem', color: '#a1a1aa', textTransform: 'uppercase', marginBottom: 6 }}>
-                    Tono del efecto
+                    Tono del audio
                   </div>
                   <div className="pitch-grid">
                     {VOICE_TONE_OPTIONS.map((opt) => (
                       <button
                         key={opt.id}
                         className={`pitch-pill ${pitch === opt.id ? 'active' : ''}`}
-                        onClick={() => {
-                          changePitch(opt.id);
-                          soundEngine.playPresetScare(selectedPreset, opt.id);
-                        }}
+                        onClick={() => changePitch(opt.id)}
                       >
                         {opt.label}
                       </button>
@@ -647,9 +661,9 @@ export function LobbyScreen({
 
             <div className="setting-row" style={{ borderBottom: 'none' }}>
               <div>
-                <div>Action Packs (50/50 por turno)</div>
+                <div>Action Packs por turno</div>
                 <div style={{ fontSize: '0.73rem', color: '#a1a1aa' }}>
-                  Elige Vaso o Pack con cartas buenas y malas por probabilidad
+                  Elige Vaso o Pack con cartas ilustradas por probabilidad
                 </div>
               </div>
               <button

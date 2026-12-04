@@ -54,12 +54,12 @@ export function GameHUD({
       if (state.turnStage === 'card_peek') {
         bannerTitle = '🔍 OJO DE ARAÑA';
         bannerSub = 'Haz clic en 1 vaso para espiar en secreto qué hay debajo';
-      } else if (state.turnStage === 'card_swap') {
-        bannerTitle = '🔄 CAMBIO MAESTRO';
-        bannerSub =
-          swapFirstCup === -1
-            ? 'Elige el PRIMER vaso que quieres intercambiar'
-            : 'Ahora elige el SEGUNDO vaso para intercambiar';
+      } else if (state.turnStage === 'pick_pattern' && state.pickPattern === 'row_4') {
+        bannerTitle = '💀 ¡FILA DE 4!';
+        bannerSub = 'Haz clic en una fila para abrir 4 vasos en línea a la vez';
+      } else if (state.turnStage === 'pick_pattern' && state.pickPattern === 'square_4') {
+        bannerTitle = '💀 ¡CUADRADO 2×2!';
+        bannerSub = 'Haz clic para abrir un bloque cuadrado de 4 vasos a la vez';
       } else if (state.picksRemaining >= 3) {
         bannerTitle = `💀 ¡FLIP 3! (FALTAN ${state.picksRemaining} VASOS)`;
         bannerSub = `Elige un vaso rojo... Quedan ${state.totalSpidersHidden} arañas en la mesa`;

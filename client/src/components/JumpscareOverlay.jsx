@@ -12,6 +12,7 @@ export function JumpscareOverlay({ scare }) {
     eliminated,
     delayedAmbush,
     isAISpider,
+    spiderCount,
     hasCustomVoice
   } = scare;
 
@@ -33,7 +34,11 @@ export function JumpscareOverlay({ scare }) {
         ) : (
           <>
             <div className="font-horror" style={{ fontSize: 'clamp(2rem, 5vw, 3.1rem)', color: '#ef4444' }}>
-              {delayedAmbush ? '🕷️ ¡TE LA CREÍSTE! ¡SÍ HABÍA ARAÑA! 🕷️' : '🕷️ ¡TE MORDIÓ! 🕷️'}
+              {delayedAmbush
+                ? '🕷️ ¡TE LA CREÍSTE! ¡SÍ HABÍA ARAÑA! 🕷️'
+                : spiderCount > 1
+                  ? `🕷️ ¡${spiderCount} ARAÑAS A LA VEZ! 🕷️`
+                  : '🕷️ ¡TE MORDIÓ! 🕷️'}
             </div>
             <div style={{ fontSize: '1.1rem', marginTop: 4, fontWeight: 700 }}>
               {isSelfBite ? (

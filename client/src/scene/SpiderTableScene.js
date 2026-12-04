@@ -252,6 +252,37 @@ function createBeanCharacter(player) {
   mouth.position.set(0, -0.15, 0.07);
   faceGroup.add(mouth);
 
+  // --- CORPSE / DEAD VISUALS (shown when player dies!) ---
+  const deadFaceGroup = new THREE.Group();
+  const xMat = new THREE.MeshBasicMaterial({ color: 0x111111 });
+  const xGlowMat = new THREE.MeshBasicMaterial({ color: 0xdc2626 });
+
+  // Bold 3D "X  X" Dead Eyes
+  [-0.18, 0.18].forEach((ex) => {
+    const xEye = new THREE.Group();
+    xEye.position.set(ex, 0.06, 0.09);
+    const bar1 = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.045, 0.03), xGlowMat);
+    bar1.rotation.z = Math.PI / 4;
+    const bar2 = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.045, 0.03), xGlowMat);
+    bar2.rotation.z = -Math.PI / 4;
+    const bar1Core = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.024, 0.04), xMat);
+    bar1Core.rotation.z = Math.PI / 4;
+    const bar2Core = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.024, 0.04), xMat);
+    bar2Core.rotation.z = -Math.PI / 4;
+    xEye.add(bar1, bar2, bar1Core, bar2Core);
+    deadFaceGroup.add(xEye);
+  });
+
+  // Flopped pink cartoon dead tongue sticking out!
+  const tongueMat = new THREE.MeshStandardMaterial({ color: 0xf472b6, roughness: 0.4 });
+  const deadTongue = new THREE.Mesh(new THREE.CapsuleGeometry(0.055, 0.13, 6, 10), tongueMat);
+  deadTongue.position.set(0.07, -0.22, 0.11);
+  deadTongue.rotation.z = 0.48;
+  deadTongue.rotation.x = 0.35;
+  deadFaceGroup.add(deadTongue);
+  deadFaceGroup.visible = false;
+  faceGroup.add(deadFaceGroup);
+
   // Hands resting on table edge
   const handGeo = new THREE.SphereGeometry(0.14, 12, 10);
   const leftHand = new THREE.Mesh(handGeo, bodyMat);
@@ -305,7 +336,7 @@ function createBeanCharacter(player) {
     }
   }
 
-  // Protective Shield Bubble (visible when player activates Shield card)
+  // Protective Shield Bubble
   const shieldMat = new THREE.MeshBasicMaterial({
     color: 0x38bdf8,
     transparent: true,
@@ -317,27 +348,61 @@ function createBeanCharacter(player) {
   shieldMesh.visible = false;
   group.add(shieldMesh);
 
-  // Eliminated Spiderweb Cocoon bands (visible when dead!)
-  const cocoonGroup = new THREE.Group();
-  const webMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.9 });
-  for (let i = 0; i < 6; i++) {
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.56, 0.055, 6, 20), webMat);
-    ring.rotation.x = Math.PI / 2 + (Math.random() - 0.5) * 0.4;
-    ring.position.y = 0.45 + i * 0.2;
-    cocoonGroup.add(ring);
+  // Eliminated Corpse Props: Spiderweb Strands + Crawling Spiders + Comic Puddle!
+  const corpseProps = new THREE.Group();
+  const webMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.92, transparent: true, opacity: 0.85 });
+  for (let i = 0; i < 4; i++) {
+    const strand = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.035, 6, 20), webMat);
+    strand.rotation.x = Math.PI / 2 + (i % 2 === 0 ? 0.28 : -0.25);
+    strand.position.y = 0.55 + i * 0.24;
+    corpseProps.add(strand);
   }
-  cocoonGroup.visible = false;
-  group.add(cocoonGroup);
+
+  // Tiny 3D spiders crawling on the corpse!
+  const corpseSpider1 = createSpiderMesh('#ef4444');
+  corpseSpider1.scale.setScalar(0.55);
+  corpseSpider1.position.set(0.25, 1.38, 0.32);
+  corpseSpider1.rotation.set(0.4, 0.6, 0.2);
+  corpseProps.add(corpseSpider1);
+
+  const corpseSpider2 = createSpiderMesh('#ffdd33');
+  corpseSpider2.scale.setScalar(0.45);
+  corpseSpider2.position.set(-0.32, 0.92, 0.45);
+  corpseSpider2.rotation.set(-0.2, -0.8, -0.3);
+  corpseProps.add(corpseSpider2);
+
+  // Dark cartoon puddle beneath the slumped body on the table edge
+  const puddleMat = new THREE.MeshBasicMaterial({ color: 0x7f1d1d, transparent: true, opacity: 0.85, side: THREE.DoubleSide });
+  const puddle = new THREE.Mesh(new THREE.CircleGeometry(0.62, 18), puddleMat);
+  puddle.rotation.x = -Math.PI / 2;
+  puddle.position.set(0.15, 0.26, 0.88);
+  corpseProps.add(puddle);
+
+  corpseProps.visible = false;
+  group.add(corpseProps);
+
+  const originalColor = new THREE.Color(player.color || '#ffd93d');
+  const corpseColor = originalColor.clone().lerp(new THREE.Color(0x6b7280), 0.65);
 
   group.userData = {
     playerId: player.id,
+    bodyMat,
+    originalColor,
+    corpseColor,
+    leftEye,
+    rightEye,
+    leftBrow,
+    rightBrow,
+    deadFaceGroup,
     lePupil,
     rePupil,
     mouth,
     faceGroup,
     shieldMesh,
-    cocoonGroup,
-    baseY: 0,
+    corpseProps,
+    corpseSpiders: [corpseSpider1, corpseSpider2],
+    basePos: new THREE.Vector3(),
+    baseRotY: 0,
     shockUntil: 0
   };
   return group;
@@ -604,18 +669,35 @@ export class SpiderTableScene {
       }
 
       const seat = seats[idx % seats.length];
-      mesh.position.set(seat.pos[0], seat.pos[1], seat.pos[2]);
-      mesh.rotation.y = seat.rotY;
-      mesh.userData.baseY = seat.pos[1];
-      mesh.userData.shieldMesh.visible = Boolean(p.shield && p.alive);
-      mesh.userData.cocoonGroup.visible = !p.alive;
+      const ud = mesh.userData;
+      ud.basePos.set(seat.pos[0], seat.pos[1], seat.pos[2]);
+      ud.baseRotY = seat.rotY;
+      ud.shieldMesh.visible = Boolean(p.shield && p.alive);
 
-      // Slump down when eliminated
       if (!p.alive) {
-        mesh.rotation.x = -0.35;
-        mesh.position.y = seat.pos[1] - 0.22;
+        // Slumped Dead Corpse Pose collapsed onto the wooden table edge!
+        ud.bodyMat.color.copy(ud.corpseColor);
+        ud.leftEye.visible = false;
+        ud.rightEye.visible = false;
+        ud.leftBrow.visible = false;
+        ud.rightBrow.visible = false;
+        ud.deadFaceGroup.visible = true;
+        ud.corpseProps.visible = true;
+        ud.mouth.scale.set(1.4, 1.2, 0.6);
+
+        mesh.position.set(seat.pos[0], seat.pos[1] - 0.14, seat.pos[2] + 0.15);
+        mesh.rotation.set(0.95, seat.rotY, idx % 2 === 0 ? 0.32 : -0.32);
       } else {
-        mesh.rotation.x = 0;
+        ud.bodyMat.color.copy(ud.originalColor);
+        ud.leftEye.visible = true;
+        ud.rightEye.visible = true;
+        ud.leftBrow.visible = true;
+        ud.rightBrow.visible = true;
+        ud.deadFaceGroup.visible = false;
+        ud.corpseProps.visible = false;
+
+        mesh.position.set(seat.pos[0], seat.pos[1], seat.pos[2]);
+        mesh.rotation.set(0, seat.rotY, 0);
       }
     });
   }
@@ -688,6 +770,47 @@ export class SpiderTableScene {
       startTime: performance.now(),
       duration: 820
     });
+  }
+
+  triggerMultiCupLift(cupIndices = []) {
+    if (!cupIndices || cupIndices.length === 0) return;
+    soundEngine.playLiftSuspense();
+    const now = performance.now();
+    cupIndices.forEach((idx) => {
+      if (this.cupMeshes[idx]) {
+        this.cupAnimations.set(idx, {
+          type: 'lifting',
+          startTime: now,
+          duration: 850
+        });
+      }
+    });
+  }
+
+  getPatternHighlightSet(anchorIndex) {
+    const set = new Set();
+    if (anchorIndex < 0) return set;
+    const pattern = this.roomState?.turnStage === 'pick_pattern' ? this.roomState.pickPattern : null;
+    if (!pattern) return set;
+
+    const { rows, cols } = this.cupGridMeta;
+    const r = Math.floor(anchorIndex / cols);
+    const c = anchorIndex % cols;
+
+    if (pattern === 'row_4') {
+      const startCol = Math.min(c, Math.max(0, cols - 4));
+      for (let k = 0; k < 4 && startCol + k < cols; k++) {
+        set.add(r * cols + (startCol + k));
+      }
+    } else if (pattern === 'square_4') {
+      const startRow = Math.min(r, Math.max(0, rows - 2));
+      const startCol = Math.min(c, Math.max(0, cols - 2));
+      set.add(startRow * cols + startCol);
+      set.add(startRow * cols + (startCol + 1));
+      set.add((startRow + 1) * cols + startCol);
+      set.add((startRow + 1) * cols + (startCol + 1));
+    }
+    return set;
   }
 
   triggerFakeSafe(cupIndex) {
@@ -899,11 +1022,17 @@ export class SpiderTableScene {
         ? this.cupMeshes[focusCupIdx].position
         : new THREE.Vector3(0, 0.2, 0);
 
+    // Compute multi-cup pattern preview set if active (FILA DE 4 or CUADRADO 2x2!)
+    const activePatternAnchor =
+      this.remoteHover.cupIndex !== -1 ? this.remoteHover.cupIndex : this.localHoveredCup;
+    const patternSet = this.getPatternHighlightSet(activePatternAnchor);
+
     // Animate Cups
     this.cupMeshes.forEach((cup, idx) => {
       const anim = this.cupAnimations.get(idx);
       const base = cup.userData.basePos;
-      const isHovered = idx === this.localHoveredCup || idx === this.remoteHover.cupIndex;
+      const inPattern = patternSet.has(idx);
+      const isHovered = inPattern || idx === this.localHoveredCup || idx === this.remoteHover.cupIndex;
       const isOwn = cup.userData.ownSpiderBadge.visible;
       const isSwapSelected = idx === this.swapFirstCup;
       const peek = this.peekedCups.get(idx);
@@ -1010,16 +1139,24 @@ export class SpiderTableScene {
       }
     });
 
-    // Animate Bean Characters (breathing, eye tracking, shock!)
+    // Animate Bean Characters (breathing, eye tracking, shock, AND crawling spiders on dead corpses!)
     const screenPositions = {};
     for (const [id, charMesh] of this.characterMeshes.entries()) {
       const ud = charMesh.userData;
-      const isDead = ud.cocoonGroup.visible;
+      const isDead = ud.corpseProps.visible;
 
-      if (!isDead) {
+      if (isDead) {
+        // Wiggle tiny spiders crawling over the dead corpse!
+        ud.corpseSpiders.forEach((sp, sIdx) => {
+          sp.rotation.y = Math.sin(elapsed * 2.4 + sIdx * 3) * 0.45;
+          sp.userData.legs?.forEach((leg) => {
+            leg.pivot.rotation.z = Math.sin(now * 0.025 + leg.idx * 1.3 + sIdx) * 0.3 * leg.side;
+          });
+        });
+      } else {
         const isTurn = this.roomState?.currentTurnPlayerId === id;
         const speed = isTurn ? 5.5 : 2.1;
-        charMesh.position.y = ud.baseY + Math.sin(elapsed * speed + id.length) * (isTurn ? 0.05 : 0.025);
+        charMesh.position.y = ud.basePos.y + Math.sin(elapsed * speed + id.length) * (isTurn ? 0.05 : 0.025);
 
         // Eye tracking toward focused cup
         const localTarget = charMesh.worldToLocal(focusPos.clone());
