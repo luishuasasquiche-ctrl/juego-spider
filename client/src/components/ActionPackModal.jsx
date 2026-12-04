@@ -1,6 +1,6 @@
 import React from 'react';
 
-export function ActionPackModal({ state, onChooseAction }) {
+export function ActionPackModal({ state, onChooseAction, onConfirmCard }) {
   if (!state || state.phase !== 'playing') return null;
 
   const isChoose = state.turnStage === 'choose';
@@ -9,27 +9,52 @@ export function ActionPackModal({ state, onChooseAction }) {
 
   const isMyTurn = state.currentTurnPlayerId === state.yourId;
   const activePlayer = state.players.find((p) => p.id === state.currentTurnPlayerId);
-  const goodPct = state.packGoodChance ?? 50;
+  const goodPct = state.packGoodChance ?? 44;
   const badPct = 100 - goodPct;
 
   if (isReveal) {
     const card = state.activePackCard;
     const isGood = card.kind === 'good';
     return (
-      <div className="turn-choice-overlay">
-        <div className={`revealed-pack-card ${isGood ? 'card-good' : 'card-bad'}`}>
-          <div className="card-kind-pill">
-            {isGood ? '🟢 ACCIÓN BUENA' : '🔴 ACCIÓN MALA'}
+      <div className="turn-choice-overlay comic-burst-bg">
+        <div className="trading-card-reveal-wrap">
+          <div className="font-display trading-turn-label">
+            {isMyTurn ? 'TU TURNO' : `TURNO DE ${(card.playerName || '').toUpperCase()}`}
           </div>
-          <div style={{ fontSize: '3.6rem', margin: '8px 0' }}>{card.icon}</div>
-          <h2 className="font-display" style={{ fontSize: '2.2rem', color: '#fff', lineHeight: 1.05 }}>
-            {card.title}
-          </h2>
-          <p style={{ marginTop: 10, fontSize: '0.98rem', color: '#f4f4f5', lineHeight: 1.35 }}>
-            {card.desc}
-          </p>
-          <div style={{ marginTop: 14, fontSize: '0.8rem', color: '#fde68a', fontWeight: 700 }}>
-            Carta para {card.playerName} • Próximo Pack: 🟢 {goodPct}% / 🔴 {badPct}%
+
+          {/* Authentic White-Bordered Spider Roulette Trading Card */}
+          <div className={`trading-card-frame ${isGood ? 'tc-good' : 'tc-bad'}`}>
+            <div className="trading-card-art-box">
+              <img
+                src={card.image}
+                alt={card.title}
+                className="trading-card-img"
+              />
+              <div className={`trading-card-title-top font-display ${isGood ? 'title-good' : 'title-bad'}`}>
+                {card.title}
+              </div>
+            </div>
+          </div>
+
+          {/* Subtitle + Description + OK Button (matching screenshot 2!) */}
+          <div className="trading-card-footer">
+            <div className="tc-name-row">
+              <span>{card.title}</span>
+              <span className={`tc-color-dot ${isGood ? 'dot-good' : 'dot-bad'}`} />
+            </div>
+            <p className="tc-desc">{card.desc}</p>
+            <div className="tc-odds-note">
+              Próximo Pack: 🟢 {goodPct}% Buena / 🔴 {badPct}% Mala
+            </div>
+            {isMyTurn ? (
+              <button type="button" className="btn tc-ok-btn" onClick={onConfirmCard}>
+                OK
+              </button>
+            ) : (
+              <div style={{ fontSize: '0.78rem', color: '#a1a1aa', marginTop: 8 }}>
+                Aplicando carta de {card.playerName}...
+              </div>
+            )}
           </div>
         </div>
       </div>
@@ -67,14 +92,11 @@ export function ActionPackModal({ state, onChooseAction }) {
                   <stop offset="100%" stopColor="#7f1d1d" />
                 </linearGradient>
               </defs>
-              {/* Upside-down glossy red Solo cup */}
               <path d="M 30 18 L 110 18 L 128 144 Q 70 156 12 144 Z" fill="url(#cupGrad)" />
               <ellipse cx="70" cy="18" rx="40" ry="7" fill="#b91c1c" />
-              {/* Solo cup ribs */}
               <path d="M 24 62 Q 70 69 116 62" stroke="rgba(255,255,255,0.22)" strokeWidth="2.5" fill="none" />
               <path d="M 20 92 Q 70 99 120 92" stroke="rgba(255,255,255,0.2)" strokeWidth="2.5" fill="none" />
               <path d="M 16 120 Q 70 128 124 120" stroke="rgba(255,255,255,0.18)" strokeWidth="2.5" fill="none" />
-              {/* White rolled rim */}
               <path d="M 10 144 Q 70 158 130 144" stroke="#f8fafc" strokeWidth="7" strokeLinecap="round" fill="none" />
             </svg>
 
@@ -109,7 +131,6 @@ export function ActionPackModal({ state, onChooseAction }) {
 
             <div className="choice-btn-tag">PACK</div>
 
-            {/* Live Green/Red Probability Indicator (matching screenshot 4!) */}
             <div className="pack-odds-row">
               <span className="odds-good">🟢 {goodPct}%</span>
               <span className="odds-sep">/</span>

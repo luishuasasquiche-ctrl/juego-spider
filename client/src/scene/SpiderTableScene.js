@@ -690,39 +690,52 @@ export class SpiderTableScene {
     });
   }
 
+  triggerFakeSafe(cupIndex) {
+    const mesh = this.cupMeshes[cupIndex];
+    if (!mesh) return;
+    // Vanishes just like an empty cup so the player relaxes... before the spider ambushes!
+    this.cupAnimations.set(cupIndex, {
+      type: 'safe_vanish',
+      startTime: performance.now(),
+      duration: 460
+    });
+  }
+
   triggerCupReveal(payload) {
-    const { cupIndex, hasSpider, ownerColor, blockedByShield } = payload;
+    const { cupIndex, hasSpider, ownerColor, blockedByShield, delayedAmbush } = payload;
     const mesh = this.cupMeshes[cupIndex];
     if (!mesh) return;
 
     const now = performance.now();
     if (hasSpider) {
-      this.cameraShake = blockedByShield ? 0.16 : 0.42;
-      this.cupAnimations.set(cupIndex, {
-        type: 'spider_pop',
-        startTime: now,
-        duration: 600
-      });
+      this.cameraShake = blockedByShield ? 0.16 : delayedAmbush ? 0.72 : 0.45;
+      if (!delayedAmbush) {
+        this.cupAnimations.set(cupIndex, {
+          type: 'spider_pop',
+          startTime: now,
+          duration: 600
+        });
+      }
 
-      // Spawn leaping 3D spider from under the cup!
+      // Spawn leaping 3D spider (BIGGER and FASTER if delayed ambush!)
       const spider = createSpiderMesh(ownerColor || '#ff2222');
       spider.position.copy(mesh.userData.basePos);
-      spider.position.y = 0.1;
-      spider.scale.setScalar(1.3);
+      spider.position.y = 0.08;
+      spider.scale.setScalar(delayedAmbush ? 1.85 : 1.38);
       this.scene.add(spider);
 
-      const targetPos = this.camera.position.clone().lerp(spider.position, 0.24);
+      const targetPos = this.camera.position.clone().lerp(spider.position, delayedAmbush ? 0.16 : 0.24);
       this.activeSpiders.push({
         mesh: spider,
         startPos: spider.position.clone(),
         targetPos,
         startTime: now,
-        duration: blockedByShield ? 900 : 1850
+        duration: blockedByShield ? 900 : 1950
       });
 
       // Shock all characters around the table!
       for (const charMesh of this.characterMeshes.values()) {
-        charMesh.userData.shockUntil = now + 2200;
+        charMesh.userData.shockUntil = now + 2400;
       }
     } else {
       this.cupAnimations.set(cupIndex, {

@@ -67,6 +67,15 @@ export default function App() {
       showToast('🕷️ ¡Solo quedan arañas! Reponiendo la mesa...', 2200);
     });
 
+    socket.on('spiders_scattered', () => {
+      showToast('🕷️ ¡2 arañas coincidieron en el mismo vaso y una escapó a otro vaso al azar!', 3400);
+    });
+
+    socket.on('cup_fake_safe', ({ cupIndex }) => {
+      sceneRef.current?.triggerFakeSafe(cupIndex);
+      soundEngine.playFakeRelief();
+    });
+
     socket.on('pack_opened', ({ card }) => {
       if (card.kind === 'good') {
         soundEngine.playPowerup();
@@ -97,7 +106,8 @@ export default function App() {
           soundEngine.playScare({
             audioData: payload.scareAudio,
             preset: payload.scarePreset || 'random',
-            pitch: payload.scarePitch || 'normal'
+            pitch: payload.scarePitch || 'normal',
+            isAISpider: Boolean(payload.isAISpider)
           });
         }
         setScare({
@@ -334,6 +344,7 @@ export default function App() {
       <ActionPackModal
         state={roomState}
         onChooseAction={(choice) => socketRef.current?.emit('choose_turn_action', { choice })}
+        onConfirmCard={() => socketRef.current?.emit('confirm_pack_card')}
       />
 
       {toast && <div className="toast-msg">{toast}</div>}

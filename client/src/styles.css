@@ -762,6 +762,148 @@ html, body, #root {
   color: #fff;
 }
 
+/* Authentic Spider Roulette Comic Trading Card Reveal (matching screenshot 2!) */
+.comic-burst-bg {
+  background:
+    repeating-conic-gradient(
+      from 0deg,
+      rgba(255, 255, 255, 0.22) 0deg 3deg,
+      transparent 3deg 11deg
+    ),
+    radial-gradient(circle at center, rgba(15, 5, 5, 0.72) 26%, rgba(0, 0, 0, 0.92) 72%);
+}
+
+.trading-card-reveal-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  animation: cardFlipPop 0.42s cubic-bezier(0.2, 1.35, 0.4, 1);
+}
+
+.trading-turn-label {
+  font-size: clamp(1.7rem, 4vw, 2.4rem);
+  color: #fff;
+  margin-bottom: 10px;
+  text-shadow: 0 4px 16px rgba(0, 0, 0, 0.95);
+}
+
+.trading-card-frame {
+  width: min(290px, 72vw);
+  aspect-ratio: 3 / 4;
+  background: #f5f5f5;
+  border-radius: 18px;
+  padding: 11px;
+  box-shadow: 0 24px 65px rgba(0, 0, 0, 0.95);
+}
+
+.trading-card-frame.tc-good {
+  box-shadow: 0 24px 65px rgba(0, 0, 0, 0.95), 0 0 45px rgba(34, 197, 94, 0.55);
+}
+
+.trading-card-frame.tc-bad {
+  box-shadow: 0 24px 65px rgba(0, 0, 0, 0.95), 0 0 45px rgba(239, 68, 68, 0.6);
+}
+
+.trading-card-art-box {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 11px;
+  overflow: hidden;
+  border: 2.5px solid #18181b;
+  background: #140808;
+}
+
+.trading-card-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.trading-card-title-top {
+  position: absolute;
+  top: 8px;
+  left: 6px;
+  right: 6px;
+  text-align: center;
+  font-size: clamp(1.9rem, 5vw, 2.45rem);
+  line-height: 0.95;
+  letter-spacing: 2px;
+  -webkit-text-stroke: 2px #111;
+  text-shadow: 0 4px 0 #111, 0 0 18px rgba(0, 0, 0, 0.85);
+}
+
+.trading-card-title-top.title-bad {
+  color: #ff4b5c;
+}
+
+.trading-card-title-top.title-good {
+  color: #4ade80;
+}
+
+.trading-card-footer {
+  margin-top: 14px;
+  max-width: 360px;
+}
+
+.tc-name-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 1.08rem;
+  font-weight: 800;
+  color: #fff;
+  letter-spacing: 1px;
+}
+
+.tc-color-dot {
+  display: inline-block;
+  width: 11px;
+  height: 16px;
+  border-radius: 3px;
+  border: 1.5px solid #fff;
+}
+
+.tc-color-dot.dot-good { background: #22c55e; }
+.tc-color-dot.dot-bad { background: #ef4444; }
+
+.tc-desc {
+  margin-top: 4px;
+  font-size: 0.92rem;
+  color: #e4e4e7;
+}
+
+.tc-odds-note {
+  margin-top: 5px;
+  font-size: 0.78rem;
+  color: #fde68a;
+  font-weight: 700;
+}
+
+.tc-ok-btn {
+  margin-top: 12px;
+  padding: 7px 38px;
+  border-radius: 7px;
+  font-size: 1rem;
+  letter-spacing: 2px;
+  background: rgba(0, 0, 0, 0.85);
+  border: 2px solid #fff;
+}
+
+.jumpscare-overlay.ambush-strobe {
+  animation: ambushStrobe 0.55s ease-out;
+}
+
+@keyframes ambushStrobe {
+  0% { background-color: rgba(255, 255, 255, 0.92); }
+  18% { background-color: rgba(220, 20, 20, 0.82); }
+  36% { background-color: rgba(255, 255, 255, 0.75); }
+  60% { background-color: rgba(220, 20, 20, 0.65); }
+  100% { background-color: transparent; }
+}
+
 @keyframes cardFlipPop {
   0% { opacity: 0; transform: scale(0.55) rotateY(75deg); }
   100% { opacity: 1; transform: scale(1) rotateY(0deg); }

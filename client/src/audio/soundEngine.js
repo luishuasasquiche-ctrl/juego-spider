@@ -1,14 +1,21 @@
-// Procedural Web Audio SFX Engine + 5 Voice Tones DSP + Meme/Screamer Presets
-const MEME_PRESETS = ['fnaf', 'vine_boom', 'fail_horn', 'alarm', 'duck_boing', 'banshee'];
+// Procedural Web Audio SFX Engine + 5 Voice Tones DSP + Loud AI Screamer + Meme Jumpscares
+const JUMPSCARE_PRESETS = [
+  'fnaf_scream',
+  'troll_laugh',
+  'prank_moan',
+  'vine_boom_x3',
+  'red_alert',
+  'ai_scream'
+];
 
 export const SCARE_PRESET_OPTIONS = [
-  { id: 'random', label: '🎲 Meme / Screamer Random' },
-  { id: 'fnaf', label: '😱 Screamer Terror' },
-  { id: 'vine_boom', label: '💥 Vine Boom' },
-  { id: 'fail_horn', label: '🎺 Trompeta Fail' },
-  { id: 'alarm', label: '🚨 Alarma Caos' },
-  { id: 'duck_boing', label: '🦆 Pato Boing' },
-  { id: 'banshee', label: '💀 Grito Fantasma' }
+  { id: 'random', label: '🎲 Jumpscare Random' },
+  { id: 'fnaf_scream', label: '🐻 FNAF Grito Brutal' },
+  { id: 'troll_laugh', label: '😈 Meme Troll (JAJAJA)' },
+  { id: 'prank_moan', label: '😂 Broma Trolleo (¡AAAH!)' },
+  { id: 'vine_boom_x3', label: '💀 Vine Boom x3' },
+  { id: 'red_alert', label: '🚨 Alerta + Screamer' },
+  { id: 'ai_scream', label: '🕷️ Grito IA Extremo' }
 ];
 
 export const VOICE_TONE_OPTIONS = [
@@ -18,6 +25,17 @@ export const VOICE_TONE_OPTIONS = [
   { id: 'robot', label: '🤖 Robot' },
   { id: 'ghost', label: '👻 Fantasma' }
 ];
+
+// Helper: Distortion waveshaper curve for loud punchy screamers
+function makeDistortionCurve(amount = 60) {
+  const n = 256;
+  const curve = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    const x = (i * 2) / n - 1;
+    curve[i] = ((3 + amount) * x * 20 * (Math.PI / 180)) / (Math.PI + amount * Math.abs(x));
+  }
+  return curve;
+}
 
 class SoundEngine {
   constructor() {
@@ -58,7 +76,6 @@ class SoundEngine {
     return this.muted ? 0 : this.volume;
   }
 
-  // Hollow plastic Solo cup clack on wooden table
   playCupDrop(pitchOffset = 0) {
     const vol = this.effectiveVolume();
     if (vol <= 0) return;
@@ -142,6 +159,25 @@ class SoundEngine {
     osc.stop(now + 0.8);
   }
 
+  // Quiet fake-relief click before delayed spider ambush!
+  playFakeRelief() {
+    const vol = this.effectiveVolume();
+    if (vol <= 0) return;
+    const ctx = this.ensureContext();
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(340, now);
+    osc.frequency.exponentialRampToValueAtTime(220, now + 0.25);
+    gain.gain.setValueAtTime(0.09 * vol, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.3);
+  }
+
   playSafeCup() {
     const vol = this.effectiveVolume();
     if (vol <= 0) return;
@@ -196,7 +232,7 @@ class SoundEngine {
       osc.type = 'sawtooth';
       const t = now + i * 0.095;
       osc.frequency.setValueAtTime(freq, t);
-      gain.gain.setValueAtTime(0.13 * vol, t);
+      gain.gain.setValueAtTime(0.15 * vol, t);
       gain.gain.exponentialRampToValueAtTime(0.001, t + 0.3);
       osc.connect(gain);
       gain.connect(ctx.destination);
@@ -223,7 +259,7 @@ class SoundEngine {
     osc.stop(now + 0.42);
   }
 
-  playImpactThud() {
+  playImpactThud(boost = 1.0) {
     const vol = this.effectiveVolume();
     if (vol <= 0) return;
     const ctx = this.ensureContext();
@@ -231,17 +267,17 @@ class SoundEngine {
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
     osc.type = 'sine';
-    osc.frequency.setValueAtTime(140, now);
-    osc.frequency.exponentialRampToValueAtTime(34, now + 0.28);
-    gain.gain.setValueAtTime(0.42 * vol, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+    osc.frequency.setValueAtTime(145, now);
+    osc.frequency.exponentialRampToValueAtTime(28, now + 0.32);
+    gain.gain.setValueAtTime(Math.min(1, 0.5 * boost) * vol, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
     osc.connect(gain);
     gain.connect(ctx.destination);
     osc.start(now);
-    osc.stop(now + 0.32);
+    osc.stop(now + 0.36);
   }
 
-  // Built-in Meme & Screamer Synthesizer!
+  // JUMPSCARE & MEME SYNTHESIZER (FNAF, Troll, Prank Vocal, Vine Boom x3, Red Alert, Extreme AI Scream!)
   playPresetScare(preset = 'random', pitch = 'normal') {
     const vol = this.effectiveVolume();
     if (vol <= 0) return;
@@ -249,204 +285,258 @@ class SoundEngine {
     const now = ctx.currentTime;
 
     const chosen =
-      preset === 'random' || !MEME_PRESETS.includes(preset)
-        ? MEME_PRESETS[Math.floor(Math.random() * MEME_PRESETS.length)]
+      preset === 'random' || !JUMPSCARE_PRESETS.includes(preset)
+        ? JUMPSCARE_PRESETS[Math.floor(Math.random() * JUMPSCARE_PRESETS.length)]
         : preset;
 
     const pitchMult =
       pitch === 'demon'
-        ? 0.68
+        ? 0.72
         : pitch === 'chipmunk'
-          ? 1.48
+          ? 1.45
           : pitch === 'ghost'
-            ? 0.85
+            ? 0.86
             : 1.0;
 
-    if (chosen === 'vine_boom') {
-      // Iconic ultra-deep cinematic Vine Boom!
-      const sub = ctx.createOscillator();
-      const subGain = ctx.createGain();
-      sub.type = 'sine';
-      sub.frequency.setValueAtTime(115 * pitchMult, now);
-      sub.frequency.exponentialRampToValueAtTime(26, now + 0.85);
-      subGain.gain.setValueAtTime(0.95 * vol, now);
-      subGain.gain.exponentialRampToValueAtTime(0.001, now + 1.15);
-      sub.connect(subGain);
-      subGain.connect(ctx.destination);
-      sub.start(now);
-      sub.stop(now + 1.2);
-
-      // Punch transient
-      const punch = ctx.createOscillator();
-      const pGain = ctx.createGain();
-      punch.type = 'triangle';
-      punch.frequency.setValueAtTime(220, now);
-      punch.frequency.exponentialRampToValueAtTime(42, now + 0.14);
-      pGain.gain.setValueAtTime(0.55 * vol, now);
-      pGain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
-      punch.connect(pGain);
-      pGain.connect(ctx.destination);
-      punch.start(now);
-      punch.stop(now + 0.18);
-      return;
-    }
-
-    if (chosen === 'fail_horn') {
-      // Sad Trombone Meme (Wah-wah-wah-waaaah)
-      const seq = [
-        { f: 311.13, t: 0, d: 0.25 },
-        { f: 293.66, t: 0.27, d: 0.25 },
-        { f: 277.18, t: 0.54, d: 0.25 },
-        { f: 261.63, t: 0.81, d: 0.72, slideTo: 233.08 }
-      ];
-      seq.forEach((n) => {
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = 'sawtooth';
-        const filter = ctx.createBiquadFilter();
-        filter.type = 'lowpass';
-        filter.frequency.setValueAtTime(980, now + n.t);
-        osc.frequency.setValueAtTime(n.f * pitchMult, now + n.t);
-        if (n.slideTo) {
-          osc.frequency.linearRampToValueAtTime(n.slideTo * pitchMult, now + n.t + n.d);
-        }
-        gain.gain.setValueAtTime(0.22 * vol, now + n.t);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + n.t + n.d);
-        osc.connect(filter);
-        filter.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start(now + n.t);
-        osc.stop(now + n.t + n.d + 0.03);
-      });
-      return;
-    }
-
-    if (chosen === 'alarm') {
-      // Chaotic emergency klaxon siren!
-      for (let i = 0; i < 4; i++) {
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = 'square';
-        const t = now + i * 0.22;
-        osc.frequency.setValueAtTime(640 * pitchMult, t);
-        osc.frequency.linearRampToValueAtTime(980 * pitchMult, t + 0.11);
-        osc.frequency.linearRampToValueAtTime(620 * pitchMult, t + 0.2);
-        gain.gain.setValueAtTime(0.18 * vol, t);
-        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.21);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start(t);
-        osc.stop(t + 0.22);
-      }
-      return;
-    }
-
-    if (chosen === 'duck_boing') {
-      // Rubber duck quack + giant cartoon BOING!
-      const quack = ctx.createOscillator();
-      const qGain = ctx.createGain();
-      quack.type = 'sawtooth';
-      quack.frequency.setValueAtTime(620 * pitchMult, now);
-      quack.frequency.exponentialRampToValueAtTime(340 * pitchMult, now + 0.18);
-      qGain.gain.setValueAtTime(0.25 * vol, now);
-      qGain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
-      quack.connect(qGain);
-      qGain.connect(ctx.destination);
-      quack.start(now);
-      quack.stop(now + 0.22);
-
-      const boing = ctx.createOscillator();
-      const bGain = ctx.createGain();
-      boing.type = 'sine';
-      boing.frequency.setValueAtTime(180 * pitchMult, now + 0.18);
-      boing.frequency.exponentialRampToValueAtTime(680 * pitchMult, now + 0.45);
-      boing.frequency.exponentialRampToValueAtTime(240 * pitchMult, now + 0.72);
-      boing.frequency.exponentialRampToValueAtTime(520 * pitchMult, now + 0.92);
-      bGain.gain.setValueAtTime(0.32 * vol, now + 0.18);
-      bGain.gain.exponentialRampToValueAtTime(0.001, now + 1.0);
-      boing.connect(bGain);
-      bGain.connect(ctx.destination);
-      boing.start(now + 0.18);
-      boing.stop(now + 1.02);
-      return;
-    }
-
-    if (chosen === 'banshee') {
-      // Eerie Ghost Banshee Shriek with delay echo
-      const delay = ctx.createDelay(0.5);
-      delay.delayTime.value = 0.18;
-      const fb = ctx.createGain();
-      fb.gain.value = 0.45;
-      delay.connect(fb);
-      fb.connect(delay);
-
+    // 1. ULTRA-LOUD AI SCREAM (Piercing distorted horror banshee + sub slam!)
+    if (chosen === 'ai_scream') {
+      this.playImpactThud(1.35);
+      const shaper = ctx.createWaveShaper();
+      shaper.curve = makeDistortionCurve(95);
       const master = ctx.createGain();
-      master.gain.value = 0.24 * vol;
-      delay.connect(master);
+      master.gain.setValueAtTime(0.85 * vol, now);
+      master.gain.exponentialRampToValueAtTime(0.001, now + 1.25);
+      shaper.connect(master);
       master.connect(ctx.destination);
 
-      [420, 635, 1180].forEach((f) => {
+      // Formant shriek oscillators with wild FM vibrato!
+      const lfo = ctx.createOscillator();
+      const lfoGain = ctx.createGain();
+      lfo.frequency.value = 34;
+      lfoGain.gain.value = 110;
+      lfo.connect(lfoGain);
+      lfo.start(now);
+      lfo.stop(now + 1.25);
+
+      [520, 890, 1280, 1860, 2450].forEach((f, idx) => {
         const osc = ctx.createOscillator();
         const g = ctx.createGain();
-        osc.type = 'sine';
+        osc.type = idx % 2 === 0 ? 'sawtooth' : 'square';
         osc.frequency.setValueAtTime(f * pitchMult, now);
-        osc.frequency.exponentialRampToValueAtTime(f * 1.65 * pitchMult, now + 0.35);
-        osc.frequency.exponentialRampToValueAtTime(f * 0.7 * pitchMult, now + 0.95);
-        g.gain.setValueAtTime(0.3, now);
-        g.gain.exponentialRampToValueAtTime(0.001, now + 0.95);
+        osc.frequency.exponentialRampToValueAtTime(f * 1.32 * pitchMult, now + 0.16);
+        osc.frequency.exponentialRampToValueAtTime(f * 0.62 * pitchMult, now + 1.15);
+        lfoGain.connect(osc.frequency);
+        g.gain.setValueAtTime(0.26, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 1.2);
         osc.connect(g);
-        g.connect(master);
-        g.connect(delay);
+        g.connect(shaper);
         osc.start(now);
-        osc.stop(now + 1.0);
+        osc.stop(now + 1.22);
+      });
+
+      // Loud filtered scream noise layer
+      const buf = ctx.createBuffer(1, ctx.sampleRate * 0.9, ctx.sampleRate);
+      const d = buf.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ctx.sampleRate * 0.4));
+      const n = ctx.createBufferSource();
+      n.buffer = buf;
+      const bp = ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(1600, now);
+      bp.Q.value = 1.5;
+      const ng = ctx.createGain();
+      ng.gain.value = 0.55;
+      n.connect(bp);
+      bp.connect(ng);
+      ng.connect(shaper);
+      n.start(now);
+      return;
+    }
+
+    // 2. FNAF SCREAMER (Classic metallic animatronic screech + roar!)
+    if (chosen === 'fnaf_scream') {
+      this.playImpactThud(1.25);
+      const shaper = ctx.createWaveShaper();
+      shaper.curve = makeDistortionCurve(85);
+      const master = ctx.createGain();
+      master.gain.setValueAtTime(0.75 * vol, now);
+      master.gain.exponentialRampToValueAtTime(0.001, now + 1.05);
+      shaper.connect(master);
+      master.connect(ctx.destination);
+
+      [195, 211, 415, 740, 1110, 1690].forEach((f, idx) => {
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = idx < 2 ? 'sawtooth' : 'square';
+        osc.frequency.setValueAtTime(f * pitchMult, now);
+        osc.frequency.linearRampToValueAtTime(f * 1.18 * pitchMult, now + 0.12);
+        osc.frequency.exponentialRampToValueAtTime(f * 0.55 * pitchMult, now + 0.95);
+        g.gain.setValueAtTime(0.22, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 1.0);
+        osc.connect(g);
+        g.connect(shaper);
+        osc.start(now);
+        osc.stop(now + 1.02);
+      });
+
+      const buf = ctx.createBuffer(1, ctx.sampleRate * 0.65, ctx.sampleRate);
+      const d = buf.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ctx.sampleRate * 0.22));
+      const n = ctx.createBufferSource();
+      n.buffer = buf;
+      const ng = ctx.createGain();
+      ng.gain.value = 0.52;
+      n.connect(ng);
+      ng.connect(shaper);
+      n.start(now);
+      return;
+    }
+
+    // 3. MEME TROLL LAUGH ("HE-HE-HE-HAAA!" chaotic staccato troll burst + slam)
+    if (chosen === 'troll_laugh') {
+      this.playImpactThud(1.0);
+      const syllables = [
+        { t: 0.0, f: 420, d: 0.11 },
+        { t: 0.14, f: 480, d: 0.11 },
+        { t: 0.28, f: 540, d: 0.11 },
+        { t: 0.42, f: 620, d: 0.14 },
+        { t: 0.58, f: 390, d: 0.42 }
+      ];
+      syllables.forEach((s) => {
+        const osc = ctx.createOscillator();
+        const formant1 = ctx.createBiquadFilter();
+        const formant2 = ctx.createBiquadFilter();
+        const g = ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(s.f * pitchMult, now + s.t);
+        osc.frequency.exponentialRampToValueAtTime(s.f * 0.82 * pitchMult, now + s.t + s.d);
+
+        formant1.type = 'bandpass';
+        formant1.frequency.value = 820;
+        formant1.Q.value = 3.2;
+        formant2.type = 'bandpass';
+        formant2.frequency.value = 1850;
+        formant2.Q.value = 3.5;
+
+        g.gain.setValueAtTime(0.55 * vol, now + s.t);
+        g.gain.exponentialRampToValueAtTime(0.001, now + s.t + s.d);
+
+        osc.connect(formant1);
+        osc.connect(formant2);
+        formant1.connect(g);
+        formant2.connect(g);
+        g.connect(ctx.destination);
+        osc.start(now + s.t);
+        osc.stop(now + s.t + s.d + 0.02);
       });
       return;
     }
 
-    // Default 'fnaf': intense dissonant horror screamer + metallic noise burst!
-    [220, 237, 466, 632, 945, 1320].forEach((f, idx) => {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = idx % 2 === 0 ? 'sawtooth' : 'square';
-      osc.frequency.setValueAtTime(f * pitchMult, now);
-      osc.frequency.exponentialRampToValueAtTime(f * pitchMult * 0.58, now + 0.75);
+    // 4. BROMA TROLLEO ("¡AAAHH~ OOHH!" over-the-top cartoon prank vocal burst)
+    if (chosen === 'prank_moan') {
+      this.playImpactThud(0.8);
+      const waves = [
+        { start: 0.0, dur: 0.48, fStart: 420, fPeak: 660, fEnd: 330, f1: 820, f2: 1250 },
+        { start: 0.52, dur: 0.58, fStart: 500, fPeak: 760, fEnd: 290, f1: 720, f2: 1120 }
+      ];
+      waves.forEach((w) => {
+        const osc = ctx.createOscillator();
+        const vib = ctx.createOscillator();
+        const vibG = ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(w.fStart * pitchMult, now + w.start);
+        osc.frequency.linearRampToValueAtTime(w.fPeak * pitchMult, now + w.start + w.dur * 0.35);
+        osc.frequency.exponentialRampToValueAtTime(w.fEnd * pitchMult, now + w.start + w.dur);
 
-      gain.gain.setValueAtTime(0.15 * vol, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.8);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(now);
-      osc.stop(now + 0.82);
-    });
+        vib.frequency.value = 6.5;
+        vibG.gain.value = 22;
+        vib.connect(vibG);
+        vibG.connect(osc.frequency);
 
-    const bufferSize = ctx.sampleRate * 0.45;
-    const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
-    const data = buffer.getChannelData(0);
-    for (let i = 0; i < bufferSize; i++) {
-      data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ctx.sampleRate * 0.14));
+        const bp1 = ctx.createBiquadFilter();
+        bp1.type = 'bandpass';
+        bp1.frequency.value = w.f1;
+        bp1.Q.value = 4.2;
+
+        const bp2 = ctx.createBiquadFilter();
+        bp2.type = 'bandpass';
+        bp2.frequency.value = w.f2;
+        bp2.Q.value = 5.0;
+
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0.01, now + w.start);
+        g.gain.linearRampToValueAtTime(0.85 * vol, now + w.start + 0.08);
+        g.gain.exponentialRampToValueAtTime(0.001, now + w.start + w.dur);
+
+        osc.connect(bp1);
+        osc.connect(bp2);
+        bp1.connect(g);
+        bp2.connect(g);
+        g.connect(ctx.destination);
+
+        vib.start(now + w.start);
+        vib.stop(now + w.start + w.dur + 0.02);
+        osc.start(now + w.start);
+        osc.stop(now + w.start + w.dur + 0.02);
+      });
+      return;
     }
-    const noise = ctx.createBufferSource();
-    noise.buffer = buffer;
-    const nGain = ctx.createGain();
-    nGain.gain.setValueAtTime(0.38 * vol, now);
-    noise.connect(nGain);
-    nGain.connect(ctx.destination);
-    noise.start(now);
+
+    // 5. VINE BOOM x3 (Triple rapid bass-boosted jumpscare!)
+    if (chosen === 'vine_boom_x3') {
+      [0, 0.28, 0.56].forEach((offset, idx) => {
+        const t = now + offset;
+        const sub = ctx.createOscillator();
+        const subGain = ctx.createGain();
+        sub.type = 'sine';
+        sub.frequency.setValueAtTime((125 - idx * 8) * pitchMult, t);
+        sub.frequency.exponentialRampToValueAtTime(24, t + 0.55);
+        subGain.gain.setValueAtTime(0.95 * vol, t);
+        subGain.gain.exponentialRampToValueAtTime(0.001, t + 0.65);
+        sub.connect(subGain);
+        subGain.connect(ctx.destination);
+        sub.start(t);
+        sub.stop(t + 0.68);
+      });
+      return;
+    }
+
+    // 6. RED ALERT + SCREAMER (Loud airhorn/klaxon into screech!)
+    this.playImpactThud(1.1);
+    for (let i = 0; i < 3; i++) {
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'sawtooth';
+      const t = now + i * 0.24;
+      osc.frequency.setValueAtTime(740 * pitchMult, t);
+      osc.frequency.linearRampToValueAtTime(1180 * pitchMult, t + 0.12);
+      osc.frequency.linearRampToValueAtTime(660 * pitchMult, t + 0.22);
+      g.gain.setValueAtTime(0.32 * vol, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.23);
+      osc.connect(g);
+      g.connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + 0.24);
+    }
   }
 
-  // Plays either a custom recorded voice (with 5 Web Audio DSP tones!) OR a Meme/Screamer preset
-  async playScare({ audioData, preset = 'random', pitch = 'normal' }) {
+  // Plays either a custom recorded voice (5 DSP tones!) OR a Jumpscare Meme preset
+  async playScare({ audioData, preset = 'random', pitch = 'normal', isAISpider = false }) {
     const vol = this.effectiveVolume();
     if (vol <= 0) return;
+
+    if (isAISpider) {
+      this.playPresetScare('ai_scream', 'normal');
+      return;
+    }
 
     if (!audioData || (preset && preset !== 'custom')) {
       this.playPresetScare(preset || 'random', pitch);
       return;
     }
 
-    this.playImpactThud();
+    this.playImpactThud(1.15);
 
-    // For 'robot' and 'ghost' tones, run through real Web Audio DSP nodes!
     if (pitch === 'robot' || pitch === 'ghost') {
       try {
         const ctx = this.ensureContext();
@@ -457,11 +547,10 @@ class SoundEngine {
         const src = ctx.createBufferSource();
         src.buffer = audioBuf;
         const outGain = ctx.createGain();
-        outGain.gain.value = Math.min(1.25, vol * 1.15);
+        outGain.gain.value = Math.min(1.3, vol * 1.2);
         outGain.connect(ctx.destination);
 
         if (pitch === 'robot') {
-          // Metallic Ring-Modulator Robot Voice!
           src.playbackRate.value = 1.02;
           const ringGain = ctx.createGain();
           ringGain.gain.value = 0.0;
@@ -482,7 +571,6 @@ class SoundEngine {
           src.connect(ringGain);
           ringGain.connect(bp);
           bp.connect(outGain);
-          // Blend slight dry signal so words remain funny & intelligible
           const dry = ctx.createGain();
           dry.gain.value = 0.35;
           src.connect(dry);
@@ -499,7 +587,6 @@ class SoundEngine {
         }
 
         if (pitch === 'ghost') {
-          // Spooky Haunted Echo Ghost Voice!
           src.playbackRate.value = 0.84;
           const delay = ctx.createDelay(1.0);
           delay.delayTime.value = 0.21;
@@ -520,11 +607,10 @@ class SoundEngine {
           return;
         }
       } catch {
-        // Fallback to standard HTML Audio below if decode fails
+        // Fallback below
       }
     }
 
-    // Standard fast playback for normal / demon / chipmunk
     try {
       const audio = new Audio(audioData);
       audio.volume = Math.min(1, vol);
@@ -537,9 +623,9 @@ class SoundEngine {
       else if (pitch === 'ghost') audio.playbackRate = 0.84;
       else audio.playbackRate = 1.0;
 
-      audio.play().catch(() => this.playPresetScare('fnaf', pitch));
+      audio.play().catch(() => this.playPresetScare('fnaf_scream', pitch));
     } catch {
-      this.playPresetScare('fnaf', pitch);
+      this.playPresetScare('fnaf_scream', pitch);
     }
   }
 

@@ -60,7 +60,10 @@ export function GameHUD({
           swapFirstCup === -1
             ? 'Elige el PRIMER vaso que quieres intercambiar'
             : 'Ahora elige el SEGUNDO vaso para intercambiar';
-      } else if (state.picksRemaining > 1) {
+      } else if (state.picksRemaining >= 3) {
+        bannerTitle = `💀 ¡FLIP 3! (FALTAN ${state.picksRemaining} VASOS)`;
+        bannerSub = `Elige un vaso rojo... Quedan ${state.totalSpidersHidden} arañas en la mesa`;
+      } else if (state.picksRemaining === 2) {
         bannerTitle = `💀 ¡DOBLE VASO! (FALTAN ${state.picksRemaining})`;
         bannerSub = `Elige un vaso rojo... Quedan ${state.totalSpidersHidden} arañas en la mesa`;
       } else {

@@ -457,7 +457,7 @@ export function LobbyScreen({
                 onClick={() => setScareTab('meme')}
               >
                 <Sparkles size={15} />
-                Memes / Screamers
+                Jumpscares y Memes
               </button>
             </div>
 
@@ -529,7 +529,7 @@ export function LobbyScreen({
             ) : (
               <div style={{ marginTop: 14 }}>
                 <p style={{ fontSize: '0.84rem', color: '#d4d4d8', marginBottom: 10 }}>
-                  Elige un sonido meme o screamer (clic para seleccionar y escucharlo):
+                  Elige un Jumpscare o Meme de trolleo (clic para seleccionarlo y escucharlo):
                 </p>
                 <div className="preset-grid">
                   {SCARE_PRESET_OPTIONS.map((opt) => (

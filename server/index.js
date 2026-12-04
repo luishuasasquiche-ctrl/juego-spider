@@ -143,6 +143,11 @@ io.on('connection', (socket) => {
     if (room) room.chooseTurnAction(socket.id, choice);
   });
 
+  socket.on('confirm_pack_card', () => {
+    const room = rooms.get(socketRoom.get(socket.id));
+    if (room) room.confirmPackCard(socket.id);
+  });
+
   socket.on('card_target', (payload) => {
     const room = rooms.get(socketRoom.get(socket.id));
     if (room) room.handleCardTarget(socket.id, payload || {});

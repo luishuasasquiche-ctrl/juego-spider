@@ -10,12 +10,15 @@ export function JumpscareOverlay({ scare }) {
     isSelfBite,
     blockedByShield,
     eliminated,
-    spiderCount,
+    delayedAmbush,
+    isAISpider,
     hasCustomVoice
   } = scare;
 
   return (
-    <div className={`jumpscare-overlay ${blockedByShield ? 'shielded' : ''}`}>
+    <div
+      className={`jumpscare-overlay ${blockedByShield ? 'shielded' : ''} ${delayedAmbush ? 'ambush-strobe' : ''}`}
+    >
       <div className={`scare-banner ${blockedByShield ? 'shielded' : ''}`}>
         {blockedByShield ? (
           <>
@@ -29,8 +32,8 @@ export function JumpscareOverlay({ scare }) {
           </>
         ) : (
           <>
-            <div className="font-horror" style={{ fontSize: 'clamp(2rem, 5vw, 3rem)', color: '#ef4444' }}>
-              {spiderCount > 1 ? '🕷️ ¡DOBLE ARAÑA! 🕷️' : '🕷️ ¡TE MORDIÓ! 🕷️'}
+            <div className="font-horror" style={{ fontSize: 'clamp(2rem, 5vw, 3.1rem)', color: '#ef4444' }}>
+              {delayedAmbush ? '🕷️ ¡TE LA CREÍSTE! ¡SÍ HABÍA ARAÑA! 🕷️' : '🕷️ ¡TE MORDIÓ! 🕷️'}
             </div>
             <div style={{ fontSize: '1.1rem', marginTop: 4, fontWeight: 700 }}>
               {isSelfBite ? (
@@ -46,7 +49,7 @@ export function JumpscareOverlay({ scare }) {
             </div>
             <div style={{ fontSize: '0.85rem', color: '#fca5a5', marginTop: 5 }}>
               {eliminated ? '💀 ¡ELIMINADO Y ENVUELTO EN TELARAÑA!' : '💔 Pierde 1 vida'}
-              {hasCustomVoice ? ' • 🎙️ Susto grabado' : ''}
+              {isAISpider ? ' • 🔊 Grito IA' : hasCustomVoice ? ' • 🎙️ Voz grabada' : ' • 💀 Jumpscare'}
             </div>
           </>
         )}
