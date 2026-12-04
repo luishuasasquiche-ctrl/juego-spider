@@ -11,10 +11,17 @@ import {
   Crown,
   X,
   Eye,
-  EyeOff
+  EyeOff,
+  Palette,
+  Sparkles
 } from 'lucide-react';
 import { ScareRecorder } from '../audio/scareRecorder';
-import { soundEngine } from '../audio/soundEngine';
+import {
+  soundEngine,
+  SCARE_PRESET_OPTIONS,
+  VOICE_TONE_OPTIONS
+} from '../audio/soundEngine';
+import { VolumeControl } from './VolumeControl';
 
 const COLORS = [
   { hex: '#4da6ff', label: 'Azul' },
@@ -34,94 +41,90 @@ const ACCESSORIES = [
   { id: 'mummy', label: '🧻 Momia' }
 ];
 
-// Positions around the giant spiderweb matching the video's tangled characters!
 const WEB_SLOTS = [
-  { left: '24%', top: '39%', tilt: '172deg' },
+  { left: '25%', top: '43%', tilt: '172deg' },
   { left: '43%', top: '53%', tilt: '-22deg' },
-  { left: '63%', top: '35%', tilt: '14deg' },
-  { left: '60%', top: '63%', tilt: '-10deg' },
-  { left: '34%', top: '26%', tilt: '12deg' },
-  { left: '50%', top: '25%', tilt: '-16deg' }
+  { left: '63%', top: '36%', tilt: '14deg' },
+  { left: '59%', top: '63%', tilt: '-10deg' },
+  { left: '36%', top: '28%', tilt: '12deg' },
+  { left: '51%', top: '26%', tilt: '-16deg' }
 ];
 
-function CartoonBeanSVG({ color, accessory, hasScare }) {
+function CartoonBeanSVG({ color, accessory, hasScare, tilt }) {
   return (
-    <svg width="96" height="112" viewBox="0 0 100 120">
-      {/* Silk web lines holding the character */}
-      <line x1="12" y1="45" x2="88" y2="68" stroke="rgba(255,255,255,0.45)" strokeWidth="2" />
-      <line x1="18" y1="80" x2="86" y2="38" stroke="rgba(255,255,255,0.4)" strokeWidth="2" />
+    <div style={{ transform: `rotate(${tilt})` }}>
+      <svg width="96" height="112" viewBox="0 0 100 120">
+        <line x1="12" y1="45" x2="88" y2="68" stroke="rgba(255,255,255,0.45)" strokeWidth="2" />
+        <line x1="18" y1="80" x2="86" y2="38" stroke="rgba(255,255,255,0.4)" strokeWidth="2" />
 
-      {/* Arms waving */}
-      <path d="M 24 62 Q 6 52 10 38" stroke="#111" strokeWidth="7" strokeLinecap="round" fill="none" />
-      <path d="M 24 62 Q 6 52 10 38" stroke={color} strokeWidth="4" strokeLinecap="round" fill="none" />
-      <path d="M 76 62 Q 94 50 90 36" stroke="#111" strokeWidth="7" strokeLinecap="round" fill="none" />
-      <path d="M 76 62 Q 94 50 90 36" stroke={color} strokeWidth="4" strokeLinecap="round" fill="none" />
+        <path d="M 24 62 Q 6 52 10 38" stroke="#111" strokeWidth="7" strokeLinecap="round" fill="none" />
+        <path d="M 24 62 Q 6 52 10 38" stroke={color} strokeWidth="4" strokeLinecap="round" fill="none" />
+        <path d="M 76 62 Q 94 50 90 36" stroke="#111" strokeWidth="7" strokeLinecap="round" fill="none" />
+        <path d="M 76 62 Q 94 50 90 36" stroke={color} strokeWidth="4" strokeLinecap="round" fill="none" />
 
-      {/* Legs */}
-      <path d="M 38 96 L 34 112" stroke="#111" strokeWidth="7" strokeLinecap="round" />
-      <path d="M 38 96 L 34 112" stroke={color} strokeWidth="4" strokeLinecap="round" />
-      <path d="M 62 96 L 66 112" stroke="#111" strokeWidth="7" strokeLinecap="round" />
-      <path d="M 62 96 L 66 112" stroke={color} strokeWidth="4" strokeLinecap="round" />
+        <path d="M 38 96 L 34 112" stroke="#111" strokeWidth="7" strokeLinecap="round" />
+        <path d="M 38 96 L 34 112" stroke={color} strokeWidth="4" strokeLinecap="round" />
+        <path d="M 62 96 L 66 112" stroke="#111" strokeWidth="7" strokeLinecap="round" />
+        <path d="M 62 96 L 66 112" stroke={color} strokeWidth="4" strokeLinecap="round" />
 
-      {/* Bean Body */}
-      <rect x="24" y="22" width="52" height="76" rx="26" fill={color} stroke="#111" strokeWidth="3.5" />
+        <rect x="24" y="22" width="52" height="76" rx="26" fill={color} stroke="#111" strokeWidth="3.5" />
 
-      {/* Mummy wraps if selected */}
-      {accessory === 'mummy' && (
-        <g stroke="#e5e0d5" strokeWidth="6" strokeLinecap="round" opacity="0.92">
-          <line x1="25" y1="36" x2="75" y2="42" />
-          <line x1="25" y1="62" x2="75" y2="56" />
-          <line x1="26" y1="78" x2="74" y2="83" />
-        </g>
-      )}
+        {accessory === 'mummy' && (
+          <g stroke="#e5e0d5" strokeWidth="6" strokeLinecap="round" opacity="0.92">
+            <line x1="25" y1="36" x2="75" y2="42" />
+            <line x1="25" y1="62" x2="75" y2="56" />
+            <line x1="26" y1="78" x2="74" y2="83" />
+          </g>
+        )}
 
-      {/* Eyes */}
-      <ellipse cx="40" cy="48" rx="6.5" ry="7.5" fill="#fff" stroke="#111" strokeWidth="2" />
-      <circle cx="41" cy="49" r="3" fill="#111" />
-      <ellipse cx="60" cy="48" rx="6.5" ry="7.5" fill="#fff" stroke="#111" strokeWidth="2" />
-      <circle cx="59" cy="49" r="3" fill="#111" />
+        <ellipse cx="40" cy="48" rx="6.5" ry="7.5" fill="#fff" stroke="#111" strokeWidth="2" />
+        <circle cx="41" cy="49" r="3" fill="#111" />
+        <ellipse cx="60" cy="48" rx="6.5" ry="7.5" fill="#fff" stroke="#111" strokeWidth="2" />
+        <circle cx="59" cy="49" r="3" fill="#111" />
 
-      {/* Nervous mouth */}
-      <ellipse cx="50" cy="64" rx="8" ry="5" fill="#111" />
-      <path d="M 45 66 Q 50 62 55 66" fill="#ef4444" />
+        <ellipse cx="50" cy="64" rx="8" ry="5" fill="#111" />
+        <path d="M 45 66 Q 50 62 55 66" fill="#ef4444" />
 
-      {/* Accessories */}
-      {accessory === 'horns' && (
-        <g fill="#dc2626" stroke="#111" strokeWidth="2">
-          <polygon points="30,27 20,8 40,22" />
-          <polygon points="70,27 80,8 60,22" />
-        </g>
-      )}
-      {accessory === 'crown' && (
-        <polygon points="34,24 38,8 50,18 62,8 66,24" fill="#ffd700" stroke="#111" strokeWidth="2" />
-      )}
-      {accessory === 'beanie' && (
-        <g>
-          <path d="M 24 34 Q 50 4 76 34 Z" fill="#272736" stroke="#111" strokeWidth="2.5" />
-          <circle cx="50" cy="12" r="6" fill="#ef4444" stroke="#111" strokeWidth="2" />
-        </g>
-      )}
-      {accessory === 'glasses' && (
-        <g fill="#111" stroke="#fff" strokeWidth="1.2">
-          <rect x="30" y="42" width="18" height="11" rx="3" />
-          <rect x="52" y="42" width="18" height="11" rx="3" />
-          <line x1="48" y1="47" x2="52" y2="47" stroke="#111" strokeWidth="3" />
-        </g>
-      )}
+        {accessory === 'horns' && (
+          <g fill="#dc2626" stroke="#111" strokeWidth="2">
+            <polygon points="30,27 20,8 40,22" />
+            <polygon points="70,27 80,8 60,22" />
+          </g>
+        )}
+        {accessory === 'crown' && (
+          <polygon points="34,24 38,8 50,18 62,8 66,24" fill="#ffd700" stroke="#111" strokeWidth="2" />
+        )}
+        {accessory === 'beanie' && (
+          <g>
+            <path d="M 24 34 Q 50 4 76 34 Z" fill="#272736" stroke="#111" strokeWidth="2.5" />
+            <circle cx="50" cy="12" r="6" fill="#ef4444" stroke="#111" strokeWidth="2" />
+          </g>
+        )}
+        {accessory === 'glasses' && (
+          <g fill="#111" stroke="#fff" strokeWidth="1.2">
+            <rect x="30" y="42" width="18" height="11" rx="3" />
+            <rect x="52" y="42" width="18" height="11" rx="3" />
+            <line x1="48" y1="47" x2="52" y2="47" stroke="#111" strokeWidth="3" />
+          </g>
+        )}
 
-      {/* Custom scare mic indicator */}
-      {hasScare && (
-        <g transform="translate(72, 16)">
-          <circle cx="0" cy="0" r="11" fill="#ef4444" stroke="#fde047" strokeWidth="2" />
-          <text x="0" y="4" textAnchor="middle" fontSize="11" fill="#fff">🎙️</text>
-        </g>
-      )}
-    </svg>
+        {hasScare && (
+          <g transform="translate(72, 16)">
+            <circle cx="0" cy="0" r="11" fill="#ef4444" stroke="#fde047" strokeWidth="2" />
+            <text x="0" y="4" textAnchor="middle" fontSize="11" fill="#fff">🎙️</text>
+          </g>
+        )}
+      </svg>
+    </div>
   );
 }
 
 export function LobbyScreen({
   state,
+  volume,
+  muted,
+  onVolumeChange,
+  onToggleMute,
   onLeave,
   onStart,
   onAddBot,
@@ -133,11 +136,16 @@ export function LobbyScreen({
   const [copied, setCopied] = useState(false);
   const [hideCode, setHideCode] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
+  const [showCustomizer, setShowCustomizer] = useState(false);
+  const [showScareStudio, setShowScareStudio] = useState(false);
+
+  const [scareTab, setScareTab] = useState('voice'); // 'voice' | 'meme'
   const [recording, setRecording] = useState(false);
   const [micLevel, setMicLevel] = useState(0);
   const [micError, setMicError] = useState('');
   const [localScareUrl, setLocalScareUrl] = useState(null);
   const [pitch, setPitch] = useState('normal');
+  const [selectedPreset, setSelectedPreset] = useState('random');
 
   const recorderRef = useRef(null);
   const me = state.players.find((p) => p.id === state.yourId);
@@ -164,13 +172,14 @@ export function LobbyScreen({
     recorderRef.current = rec;
     setRecording(true);
     rec.start(
-      3200,
+      3400,
       (lvl) => setMicLevel(lvl),
       (dataUrl) => {
         setRecording(false);
         setMicLevel(0);
         setLocalScareUrl(dataUrl);
-        onSetScareAudio({ audioData: dataUrl, pitch });
+        setSelectedPreset('custom');
+        onSetScareAudio({ audioData: dataUrl, pitch, preset: 'custom' });
       },
       (errMsg) => {
         setRecording(false);
@@ -182,14 +191,23 @@ export function LobbyScreen({
 
   const changePitch = (newPitch) => {
     setPitch(newPitch);
-    if (localScareUrl) {
-      onSetScareAudio({ audioData: localScareUrl, pitch: newPitch });
+    if (scareTab === 'voice' && localScareUrl) {
+      onSetScareAudio({ audioData: localScareUrl, pitch: newPitch, preset: 'custom' });
+    } else {
+      onSetScareAudio({ pitch: newPitch, preset: selectedPreset });
     }
+  };
+
+  const choosePreset = (presetId) => {
+    setSelectedPreset(presetId);
+    onSetScareAudio({ preset: presetId, pitch });
+    soundEngine.playPresetScare(presetId, pitch);
   };
 
   const clearScare = () => {
     setLocalScareUrl(null);
-    onSetScareAudio({ audioData: null, pitch: 'normal' });
+    setSelectedPreset('random');
+    onSetScareAudio({ audioData: null, pitch: 'normal', preset: 'random' });
   };
 
   return (
@@ -219,165 +237,111 @@ export function LobbyScreen({
         </g>
       </svg>
 
-      {/* Top Row: Customizer Left | LOBBY Title Center | Record Your Own Scare Right */}
+      {/* Clean Minimal Top Bar */}
       <div className="lobby-header">
-        <div className="lobby-side-panel">
-          <div className="glass-box">
-            <div style={{ fontSize: '0.78rem', color: '#a1a1aa', textTransform: 'uppercase', letterSpacing: 1 }}>
-              Tu Personaje
-            </div>
-            <div className="color-dots">
-              {COLORS.map((c) => (
-                <button
-                  key={c.hex}
-                  title={c.label}
-                  className={`color-dot ${me?.color === c.hex ? 'active' : ''}`}
-                  style={{ background: c.hex }}
-                  onClick={() => onUpdateProfile({ color: c.hex })}
-                />
-              ))}
-            </div>
-            <div className="acc-pills">
-              {ACCESSORIES.map((acc) => (
-                <button
-                  key={acc.id}
-                  className={`acc-pill ${me?.accessory === acc.id ? 'active' : ''}`}
-                  onClick={() => onUpdateProfile({ accessory: acc.id })}
-                >
-                  {acc.label}
-                </button>
-              ))}
-            </div>
-          </div>
+        <div className="lobby-top-left-bar">
+          <button
+            className="btn btn-compact"
+            onClick={() => setShowCustomizer((v) => !v)}
+          >
+            <Palette size={16} color={me?.color || '#ffd93d'} />
+            <span>PERSONAJE</span>
+          </button>
 
-          <div className="glass-box">
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
-              <span style={{ fontSize: '0.78rem', color: '#a1a1aa', textTransform: 'uppercase' }}>
-                En la Telaraña ({state.players.length}/6)
-              </span>
-            </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
-              {state.players.map((p) => (
-                <div
-                  key={p.id}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    fontSize: '0.88rem',
-                    fontWeight: 600
-                  }}
-                >
-                  <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                    <span style={{ width: 10, height: 10, borderRadius: '50%', background: p.color }} />
-                    {p.name}
-                    {p.id === state.hostId && <Crown size={14} color="#ffd93d" />}
-                    {p.hasScareAudio && <span title="Grabó su propio susto">🎙️</span>}
-                  </span>
-                  {isHost && p.isBot && (
-                    <button
-                      onClick={() => onRemoveBot(p.id)}
-                      style={{
-                        background: 'transparent',
-                        border: 'none',
-                        color: '#f87171',
-                        cursor: 'pointer'
-                      }}
-                      title="Quitar bot"
-                    >
-                      <X size={15} />
-                    </button>
-                  )}
-                </div>
-              ))}
-            </div>
-          </div>
+          <VolumeControl
+            volume={volume}
+            muted={muted}
+            onVolumeChange={onVolumeChange}
+            onToggleMute={onToggleMute}
+            showLabel
+          />
         </div>
 
         <h1 className="lobby-title font-display">LOBBY...</h1>
 
-        {/* Iconic RECORD YOUR OWN SCARE Studio Card */}
-        <div className="scare-badge-card">
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <span className="font-display" style={{ fontSize: '1.35rem', color: '#fff', lineHeight: 1 }}>
-              <span className={`scare-rec-dot ${recording ? 'recording' : ''}`} />
-              GRABA TU PROPIO SUSTO!
+        {/* Clean Iconic Tilted Scare Trigger Button (opens Studio Modal so web stays clean!) */}
+        <div className="lobby-top-right-col">
+          <button
+            type="button"
+            className="scare-badge-btn"
+            onClick={() => setShowScareStudio(true)}
+          >
+            <span className="font-display" style={{ fontSize: '1.25rem', color: '#fff', display: 'flex', alignItems: 'center', gap: 6 }}>
+              <span className="scare-rec-dot" />
+              SUSTOS Y VOCES
             </span>
+            <span style={{ fontSize: '0.72rem', color: '#fef08a', fontWeight: 600 }}>
+              {me?.hasScareAudio && me?.scarePreset === 'custom'
+                ? `🎙️ Tu voz (${pitch})`
+                : `🎭 ${SCARE_PRESET_OPTIONS.find((o) => o.id === (me?.scarePreset || 'random'))?.label || 'Random'}`}
+            </span>
+          </button>
+
+          {/* Compact Player List on the right like original video */}
+          <div className="lobby-roster-clean">
+            {state.players.map((p) => (
+              <div key={p.id} className="roster-line">
+                <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                  <span style={{ width: 9, height: 9, borderRadius: '50%', background: p.color }} />
+                  <span>{p.name}</span>
+                  {p.id === state.hostId && <Crown size={13} color="#ffd93d" />}
+                  {p.hasScareAudio && p.scarePreset === 'custom' && <span title="Voz grabada">🎙️</span>}
+                </span>
+                {isHost && p.isBot && (
+                  <button
+                    onClick={() => onRemoveBot(p.id)}
+                    style={{ background: 'transparent', border: 'none', color: '#f87171', cursor: 'pointer' }}
+                    title="Quitar bot"
+                  >
+                    <X size={14} />
+                  </button>
+                )}
+              </div>
+            ))}
           </div>
-          <p style={{ fontSize: '0.74rem', color: '#fef2f2', marginTop: 4, lineHeight: 1.25 }}>
-            Sonará tu voz (máx. 3s) cuando alguien destape tu araña.
-          </p>
-
-          {recording && (
-            <div className="meter-bar">
-              <div className="meter-fill" style={{ width: `${Math.max(8, micLevel * 100)}%` }} />
-            </div>
-          )}
-
-          {micError && (
-            <div style={{ fontSize: '0.72rem', color: '#fef08a', marginTop: 5 }}>{micError}</div>
-          )}
-
-          <div style={{ display: 'flex', gap: 6, marginTop: 9 }}>
-            <button
-              onClick={toggleRecording}
-              className="btn"
-              style={{
-                flex: 1,
-                padding: '7px 10px',
-                fontSize: '0.82rem',
-                background: recording ? '#fef08a' : 'rgba(0,0,0,0.55)',
-                color: recording ? '#111' : '#fff',
-                borderColor: '#fff'
-              }}
-            >
-              {recording ? <Square size={14} /> : <Mic size={14} />}
-              {recording ? 'PARAR' : localScareUrl ? 'REGRABAR' : 'GRABAR'}
-            </button>
-
-            {localScareUrl && (
-              <>
-                <button
-                  onClick={() => soundEngine.playCustomScare(localScareUrl, pitch)}
-                  className="btn"
-                  style={{ padding: '7px 9px', borderColor: '#fde047' }}
-                  title="Probar mi susto"
-                >
-                  <Play size={14} />
-                </button>
-                <button
-                  onClick={clearScare}
-                  className="btn"
-                  style={{ padding: '7px 9px' }}
-                  title="Borrar grabación"
-                >
-                  <Trash2 size={14} />
-                </button>
-              </>
-            )}
-          </div>
-
-          {localScareUrl && (
-            <div className="pitch-pills">
-              {[
-                { id: 'normal', label: 'Normal' },
-                { id: 'demon', label: '👹 Demonio' },
-                { id: 'chipmunk', label: '🐿️ Ardilla' }
-              ].map((opt) => (
-                <button
-                  key={opt.id}
-                  className={`pitch-pill ${pitch === opt.id ? 'active' : ''}`}
-                  onClick={() => changePitch(opt.id)}
-                >
-                  {opt.label}
-                </button>
-              ))}
-            </div>
-          )}
         </div>
       </div>
 
-      {/* Center Stage: Tangled Players on the Giant Web */}
+      {/* Collapsible Character Customizer Popover */}
+      {showCustomizer && (
+        <div className="customizer-popover glass-box">
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+            <span style={{ fontSize: '0.78rem', color: '#fde68a', fontWeight: 700, textTransform: 'uppercase' }}>
+              Personalizar Personaje
+            </span>
+            <button
+              onClick={() => setShowCustomizer(false)}
+              style={{ background: 'transparent', border: 'none', color: '#a1a1aa', cursor: 'pointer' }}
+            >
+              <X size={15} />
+            </button>
+          </div>
+          <div className="color-dots">
+            {COLORS.map((c) => (
+              <button
+                key={c.hex}
+                title={c.label}
+                className={`color-dot ${me?.color === c.hex ? 'active' : ''}`}
+                style={{ background: c.hex }}
+                onClick={() => onUpdateProfile({ color: c.hex })}
+              />
+            ))}
+          </div>
+          <div className="acc-pills" style={{ marginTop: 10 }}>
+            {ACCESSORIES.map((acc) => (
+              <button
+                key={acc.id}
+                className={`acc-pill ${me?.accessory === acc.id ? 'active' : ''}`}
+                onClick={() => onUpdateProfile({ accessory: acc.id })}
+              >
+                {acc.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Center Stage: Tangled Players on the Giant Web (labels always upright!) */}
       <div className="web-stage">
         {state.players.map((p, idx) => {
           const slot = WEB_SLOTS[idx % WEB_SLOTS.length];
@@ -388,11 +352,15 @@ export function LobbyScreen({
               style={{
                 left: slot.left,
                 top: slot.top,
-                '--tilt': slot.tilt,
                 animationDelay: `${idx * 0.45}s`
               }}
             >
-              <CartoonBeanSVG color={p.color} accessory={p.accessory} hasScare={p.hasScareAudio} />
+              <CartoonBeanSVG
+                color={p.color}
+                accessory={p.accessory}
+                hasScare={p.hasScareAudio && p.scarePreset === 'custom'}
+                tilt={slot.tilt}
+              />
               <div className="tangled-label">
                 {p.id === state.hostId && <Crown size={13} color="#ffd93d" />}
                 <span>{p.name}</span>
@@ -403,7 +371,7 @@ export function LobbyScreen({
         })}
       </div>
 
-      {/* Bottom Controls: BACK | INVITE | BOT | SETTINGS | START | ROOM CODE */}
+      {/* Bottom Controls */}
       <div className="lobby-footer">
         <button className="btn" onClick={onLeave}>
           SALIR
@@ -461,6 +429,145 @@ export function LobbyScreen({
           <div className="rc-val">{hideCode ? '••••' : state.code}</div>
         </div>
       </div>
+
+      {/* Scare & Voice Studio Modal (Voice Recording + 5 Tones + Memes/Screamers!) */}
+      {showScareStudio && (
+        <div className="modal-backdrop" onClick={() => setShowScareStudio(false)}>
+          <div className="modal-card" style={{ maxWidth: 480 }} onClick={(e) => e.stopPropagation()}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
+              <h3 className="font-display" style={{ fontSize: '1.8rem', color: '#fca5a5' }}>
+                🎙️ ESTUDIO DE SUSTOS Y VOCES
+              </h3>
+              <button className="icon-btn" onClick={() => setShowScareStudio(false)}>
+                <X size={18} />
+              </button>
+            </div>
+
+            {/* Tabs: Record Your Voice vs Meme/Screamer Presets */}
+            <div className="studio-tabs">
+              <button
+                className={`studio-tab ${scareTab === 'voice' ? 'active' : ''}`}
+                onClick={() => setScareTab('voice')}
+              >
+                <Mic size={15} />
+                Grabar mi Voz
+              </button>
+              <button
+                className={`studio-tab ${scareTab === 'meme' ? 'active' : ''}`}
+                onClick={() => setScareTab('meme')}
+              >
+                <Sparkles size={15} />
+                Memes / Screamers
+              </button>
+            </div>
+
+            {scareTab === 'voice' ? (
+              <div style={{ marginTop: 14 }}>
+                <p style={{ fontSize: '0.84rem', color: '#d4d4d8', marginBottom: 10 }}>
+                  Graba un grito o frase (máx. 3.4s). Sonará cuando alguien levante tu araña.
+                </p>
+
+                {recording && (
+                  <div className="meter-bar">
+                    <div className="meter-fill" style={{ width: `${Math.max(8, micLevel * 100)}%` }} />
+                  </div>
+                )}
+
+                {micError && <div className="error-banner" style={{ marginTop: 8 }}>{micError}</div>}
+
+                <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
+                  <button
+                    onClick={toggleRecording}
+                    className={`btn ${recording ? 'btn-gold' : 'btn-primary'}`}
+                    style={{ flex: 1 }}
+                  >
+                    {recording ? <Square size={16} /> : <Mic size={16} />}
+                    {recording ? 'DETENER GRABACIÓN' : localScareUrl ? 'REGRABAR VOZ' : 'GRABAR VOZ'}
+                  </button>
+
+                  {localScareUrl && (
+                    <>
+                      <button
+                        className="btn"
+                        onClick={() =>
+                          soundEngine.playScare({ audioData: localScareUrl, preset: 'custom', pitch })
+                        }
+                        title="Escuchar grabación"
+                      >
+                        <Play size={16} />
+                      </button>
+                      <button className="btn" onClick={clearScare} title="Borrar grabación">
+                        <Trash2 size={16} />
+                      </button>
+                    </>
+                  )}
+                </div>
+
+                {/* 5 Voice Tones! */}
+                <div style={{ marginTop: 14 }}>
+                  <div style={{ fontSize: '0.76rem', color: '#a1a1aa', textTransform: 'uppercase', marginBottom: 6 }}>
+                    Tono de voz (5 efectos)
+                  </div>
+                  <div className="pitch-grid">
+                    {VOICE_TONE_OPTIONS.map((opt) => (
+                      <button
+                        key={opt.id}
+                        className={`pitch-pill ${pitch === opt.id ? 'active' : ''}`}
+                        onClick={() => {
+                          changePitch(opt.id);
+                          if (localScareUrl) {
+                            soundEngine.playScare({ audioData: localScareUrl, preset: 'custom', pitch: opt.id });
+                          }
+                        }}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div style={{ marginTop: 14 }}>
+                <p style={{ fontSize: '0.84rem', color: '#d4d4d8', marginBottom: 10 }}>
+                  Elige un sonido meme o screamer (clic para seleccionar y escucharlo):
+                </p>
+                <div className="preset-grid">
+                  {SCARE_PRESET_OPTIONS.map((opt) => (
+                    <button
+                      key={opt.id}
+                      className={`preset-btn ${selectedPreset === opt.id ? 'active' : ''}`}
+                      onClick={() => choosePreset(opt.id)}
+                    >
+                      <span>{opt.label}</span>
+                      <Play size={13} />
+                    </button>
+                  ))}
+                </div>
+
+                <div style={{ marginTop: 14 }}>
+                  <div style={{ fontSize: '0.76rem', color: '#a1a1aa', textTransform: 'uppercase', marginBottom: 6 }}>
+                    Tono del efecto
+                  </div>
+                  <div className="pitch-grid">
+                    {VOICE_TONE_OPTIONS.map((opt) => (
+                      <button
+                        key={opt.id}
+                        className={`pitch-pill ${pitch === opt.id ? 'active' : ''}`}
+                        onClick={() => {
+                          changePitch(opt.id);
+                          soundEngine.playPresetScare(selectedPreset, opt.id);
+                        }}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* Host Game Rules Modal */}
       {showSettings && isHost && (
@@ -540,9 +647,9 @@ export function LobbyScreen({
 
             <div className="setting-row" style={{ borderBottom: 'none' }}>
               <div>
-                <div>Action Packs (Cartas)</div>
+                <div>Action Packs (50/50 por turno)</div>
                 <div style={{ fontSize: '0.73rem', color: '#a1a1aa' }}>
-                  Cartas escondidas: Espiar, Intercambiar, Escudo y Rebote
+                  Elige Vaso o Pack con cartas buenas y malas por probabilidad
                 </div>
               </div>
               <button

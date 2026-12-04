@@ -138,9 +138,14 @@ io.on('connection', (socket) => {
     if (room) room.pickCup(socket.id, cupIndex);
   });
 
-  socket.on('use_powerup', (payload) => {
+  socket.on('choose_turn_action', ({ choice }) => {
     const room = rooms.get(socketRoom.get(socket.id));
-    if (room) room.usePowerup(socket.id, payload || {});
+    if (room) room.chooseTurnAction(socket.id, choice);
+  });
+
+  socket.on('card_target', (payload) => {
+    const room = rooms.get(socketRoom.get(socket.id));
+    if (room) room.handleCardTarget(socket.id, payload || {});
   });
 
   socket.on('send_emote', ({ text }) => {

@@ -31,7 +31,6 @@ export function HomeScreen({ onCreateRoom, onJoinRoom, error, connected }) {
 
   return (
     <div className="home-screen">
-      {/* Decorative Spiderweb Background */}
       <svg className="web-bg-svg" viewBox="0 0 1200 800" preserveAspectRatio="xMidYMid slice">
         <g stroke="rgba(255,255,255,0.45)" strokeWidth="1.5" fill="none">
           {[0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330].map((deg) => {
@@ -62,10 +61,10 @@ export function HomeScreen({ onCreateRoom, onJoinRoom, error, connected }) {
         {error && <div className="error-banner">{error}</div>}
 
         <div className="input-group">
-          <label>Tu apodo en la mesa</label>
+          <label>Nombre</label>
           <input
             className="text-input"
-            placeholder="Ej: Aquino, Duxo, Luis..."
+            placeholder=""
             maxLength={16}
             value={name}
             onChange={(e) => saveName(e.target.value)}

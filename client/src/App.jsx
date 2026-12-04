@@ -3,26 +3,20 @@ import { io } from 'socket.io-client';
 import { HomeScreen } from './components/HomeScreen';
 import { LobbyScreen } from './components/LobbyScreen';
 import { GameHUD } from './components/GameHUD';
+import { ActionPackModal } from './components/ActionPackModal';
 import { JumpscareOverlay } from './components/JumpscareOverlay';
 import { VictoryScreen } from './components/VictoryScreen';
 import { SpiderTableScene } from './scene/SpiderTableScene';
 import { soundEngine } from './audio/soundEngine';
 
-const POWERUP_NAMES = {
-  peek: '🔍 ESPIAR',
-  swap: '🔄 INTERCAMBIAR',
-  shield: '🛡️ ESCUDO',
-  skip: '⏭️ REBOTE'
-};
-
 export default function App() {
   const [connected, setConnected] = useState(false);
   const [roomState, setRoomState] = useState(null);
   const [error, setError] = useState('');
+  const [volume, setVolume] = useState(() => soundEngine.getVolume());
   const [muted, setMuted] = useState(false);
   const [toast, setToast] = useState('');
   const [scare, setScare] = useState(null);
-  const [activeCard, setActiveCard] = useState(null);
   const [swapFirstCup, setSwapFirstCup] = useState(-1);
   const [emotes, setEmotes] = useState([]);
   const [charPositions, setCharPositions] = useState({});
@@ -31,24 +25,21 @@ export default function App() {
   const mountRef = useRef(null);
   const sceneRef = useRef(null);
   const roomStateRef = useRef(null);
-  const activeCardRef = useRef(null);
   const swapFirstCupRef = useRef(-1);
   const toastTimerRef = useRef(null);
   const emotesRef = useRef([]);
   const lastPosUpdateRef = useRef(0);
 
   roomStateRef.current = roomState;
-  activeCardRef.current = activeCard;
   swapFirstCupRef.current = swapFirstCup;
   emotesRef.current = emotes;
 
-  const showToast = useCallback((msg, duration = 2600) => {
+  const showToast = useCallback((msg, duration = 2800) => {
     setToast(msg);
     if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
     toastTimerRef.current = setTimeout(() => setToast(''), duration);
   }, []);
 
-  // Connect Socket.IO
   useEffect(() => {
     const socket = io();
     socketRef.current = socket;
@@ -62,8 +53,7 @@ export default function App() {
       if (state.phase === 'gameover' && prevPhase !== 'gameover') {
         soundEngine.playVictory();
       }
-      if (state.phase !== 'playing' || state.currentTurnPlayerId !== state.yourId) {
-        setActiveCard(null);
+      if (state.turnStage !== 'card_swap' || state.currentTurnPlayerId !== state.yourId) {
         setSwapFirstCup(-1);
         sceneRef.current?.setSwapFirstCup(-1);
       }
@@ -75,6 +65,14 @@ export default function App() {
 
     socket.on('board_refill', () => {
       showToast('🕷️ ¡Solo quedan arañas! Reponiendo la mesa...', 2200);
+    });
+
+    socket.on('pack_opened', ({ card }) => {
+      if (card.kind === 'good') {
+        soundEngine.playPowerup();
+      } else {
+        soundEngine.playBadCard();
+      }
     });
 
     socket.on('player_hover', ({ playerId, cupIndex }) => {
@@ -96,7 +94,11 @@ export default function App() {
         if (payload.blockedByShield) {
           soundEngine.playShieldBlock();
         } else {
-          soundEngine.playCustomScare(payload.scareAudio, payload.scarePitch);
+          soundEngine.playScare({
+            audioData: payload.scareAudio,
+            preset: payload.scarePreset || 'random',
+            pitch: payload.scarePitch || 'normal'
+          });
         }
         setScare({
           ...payload,
@@ -105,13 +107,6 @@ export default function App() {
         setTimeout(() => setScare(null), payload.blockedByShield ? 1900 : 2700);
       } else {
         soundEngine.playSafeCup();
-        if (payload.earnedPowerup) {
-          soundEngine.playPowerup();
-          showToast(
-            `🃏 ¡${payload.playerName} encontró la carta ${POWERUP_NAMES[payload.earnedPowerup]}!`,
-            2800
-          );
-        }
       }
     });
 
@@ -122,22 +117,32 @@ export default function App() {
         hasSpider
           ? '🔍 ¡CUIDADO! Hay una ARAÑA bajo ese vaso (marcado en rojo)'
           : '🔍 ¡SEGURO! Ese vaso está vacío (marcado en verde)',
-        4200
+        4800
       );
     });
 
-    socket.on('powerup_used', ({ playerName, type, cupIndex, cupIndexB }) => {
+    socket.on('powerup_used', ({ playerName, type, cupIndex, cupIndexB, silent }) => {
       if (type === 'swap') {
         sceneRef.current?.triggerSwapAnimation(cupIndex, cupIndexB);
-        showToast(`🔄 ¡${playerName} intercambió dos vasos!`);
+        if (!silent) showToast(`🔄 ¡${playerName} intercambió vasos de lugar!`);
       } else if (type === 'shield') {
         soundEngine.playPowerup();
         showToast(`🛡️ ¡${playerName} activó un ESCUDO anti-arañas!`);
+      } else if (type === 'heal') {
+        soundEngine.playPowerup();
+        showToast(`❤️ ¡${playerName} recuperó una vida extra!`);
+      } else if (type === 'radar') {
+        sceneRef.current?.triggerRadarDestroy(cupIndex);
+        soundEngine.playPowerup();
+        showToast(`🎯 ¡${playerName} eliminó una araña con el Radar!`);
       } else if (type === 'skip') {
         soundEngine.playPowerup();
-        showToast(`⏭️ ¡${playerName} rebotó su turno!`);
+        showToast(`⏭️ ¡${playerName} saltó su turno a salvo!`);
       } else if (type === 'peek') {
         showToast(`🔍 ${playerName} espió secretamente un vaso...`);
+      } else if (type === 'add_spider') {
+        soundEngine.playBadCard();
+        showToast(`🕷️ ¡Apareció una ARAÑA SALVAJE extra en la mesa!`);
       }
     });
 
@@ -154,7 +159,6 @@ export default function App() {
     };
   }, [showToast]);
 
-  // Mount & sync Three.js 3D scene when inside a match (not lobby/home)
   const inGame = Boolean(roomState && roomState.phase !== 'lobby');
 
   useEffect(() => {
@@ -163,7 +167,12 @@ export default function App() {
     const scene = new SpiderTableScene(mountRef.current, {
       onCupHover: (cupIndex) => {
         const st = roomStateRef.current;
-        if (st?.phase === 'playing' && st.currentTurnPlayerId === st.yourId) {
+        if (
+          st?.phase === 'playing' &&
+          st.currentTurnPlayerId === st.yourId &&
+          st.turnStage !== 'choose' &&
+          st.turnStage !== 'pack_reveal'
+        ) {
           socketRef.current?.emit('hover_cup', { cupIndex });
         }
       },
@@ -178,13 +187,11 @@ export default function App() {
         }
 
         if (st.phase === 'playing' && st.currentTurnPlayerId === st.yourId) {
-          const card = activeCardRef.current;
-          if (card === 'peek') {
-            socketRef.current?.emit('use_powerup', { type: 'peek', cupIndex });
-            setActiveCard(null);
+          if (st.turnStage === 'card_peek') {
+            socketRef.current?.emit('card_target', { cupIndex });
             return;
           }
-          if (card === 'swap') {
+          if (st.turnStage === 'card_swap') {
             const first = swapFirstCupRef.current;
             if (first === -1) {
               setSwapFirstCup(cupIndex);
@@ -193,19 +200,18 @@ export default function App() {
               setSwapFirstCup(-1);
               sceneRef.current?.setSwapFirstCup(-1);
             } else {
-              socketRef.current?.emit('use_powerup', {
-                type: 'swap',
+              socketRef.current?.emit('card_target', {
                 cupIndex: first,
                 cupIndexB: cupIndex
               });
-              setActiveCard(null);
               setSwapFirstCup(-1);
               sceneRef.current?.setSwapFirstCup(-1);
             }
             return;
           }
-
-          socketRef.current?.emit('pick_cup', { cupIndex });
+          if (st.turnStage === 'pick_cup') {
+            socketRef.current?.emit('pick_cup', { cupIndex });
+          }
         }
       },
       onCharacterPositions: (posMap) => {
@@ -229,7 +235,6 @@ export default function App() {
     };
   }, [inGame]);
 
-  // Push room state updates to active Three.js scene
   useEffect(() => {
     if (inGame && sceneRef.current && roomState) {
       sceneRef.current.updateRoomState(roomState);
@@ -255,32 +260,20 @@ export default function App() {
   const handleLeave = () => {
     socketRef.current?.emit('leave_room');
     setRoomState(null);
-    setActiveCard(null);
     setSwapFirstCup(-1);
     setScare(null);
+  };
+
+  const handleVolumeChange = (v) => {
+    setVolume(v);
+    soundEngine.setVolume(v);
+    if (v > 0 && muted) setMuted(false);
   };
 
   const handleToggleMute = () => {
     const next = !muted;
     setMuted(next);
     soundEngine.setMuted(next);
-  };
-
-  const handleSelectCard = (cardType) => {
-    if (cardType === 'shield' || cardType === 'skip') {
-      socketRef.current?.emit('use_powerup', { type: cardType });
-      setActiveCard(null);
-      return;
-    }
-    if (activeCard === cardType) {
-      setActiveCard(null);
-      setSwapFirstCup(-1);
-      sceneRef.current?.setSwapFirstCup(-1);
-    } else {
-      setActiveCard(cardType);
-      setSwapFirstCup(-1);
-      sceneRef.current?.setSwapFirstCup(-1);
-    }
   };
 
   if (!roomState) {
@@ -298,6 +291,10 @@ export default function App() {
     return (
       <LobbyScreen
         state={roomState}
+        volume={volume}
+        muted={muted}
+        onVolumeChange={handleVolumeChange}
+        onToggleMute={handleToggleMute}
         onLeave={handleLeave}
         onStart={() =>
           socketRef.current?.emit('start_game', {}, (res) => {
@@ -323,15 +320,20 @@ export default function App() {
 
       <GameHUD
         state={roomState}
+        volume={volume}
         muted={muted}
+        onVolumeChange={handleVolumeChange}
         onToggleMute={handleToggleMute}
         onLeave={handleLeave}
-        activeCard={activeCard}
         swapFirstCup={swapFirstCup}
-        onSelectCard={handleSelectCard}
         onSendEmote={(text) => socketRef.current?.emit('send_emote', { text })}
         emotes={emotes}
         charPositions={charPositions}
+      />
+
+      <ActionPackModal
+        state={roomState}
+        onChooseAction={(choice) => socketRef.current?.emit('choose_turn_action', { choice })}
       />
 
       {toast && <div className="toast-msg">{toast}</div>}

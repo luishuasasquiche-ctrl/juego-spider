@@ -734,6 +734,17 @@ export class SpiderTableScene {
     }
   }
 
+  triggerRadarDestroy(cupIndex) {
+    const mesh = this.cupMeshes[cupIndex];
+    if (!mesh) return;
+    this.cupAnimations.set(cupIndex, {
+      type: 'safe_vanish',
+      startTime: performance.now(),
+      duration: 550
+    });
+    this.spawnParticles(mesh.userData.basePos, 0x4ade80, 18);
+  }
+
   triggerSwapAnimation(cupA, cupB) {
     const meshA = this.cupMeshes[cupA];
     const meshB = this.cupMeshes[cupB];
