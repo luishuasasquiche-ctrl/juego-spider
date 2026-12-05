@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 450 600">
+  <defs>
+    <radialGradient id="bgFR" cx="50%" cy="38%" r="72%">
+      <stop offset="0%" stop-color="#ea580c"/><stop offset="55%" stop-color="#991b1b"/><stop offset="100%" stop-color="#220505"/>
+    </radialGradient>
+    <linearGradient id="cupFR" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#991b1b"/><stop offset="40%" stop-color="#ef4444"/><stop offset="100%" stop-color="#7f1d1d"/>
+    </linearGradient>
+  </defs>
+  <rect width="450" height="600" fill="url(#bgFR)"/>
+  <g transform="translate(225,225)">
+    <rect x="-68" y="-84" width="136" height="178" rx="66" fill="#ffd93d" stroke="#111" stroke-width="8"/>
+    <ellipse cx="-26" cy="-18" rx="17" ry="20" fill="#fff" stroke="#111" stroke-width="5"/><circle cx="-22" cy="-12" r="6" fill="#111"/>
+    <ellipse cx="26" cy="-18" rx="17" ry="20" fill="#fff" stroke="#111" stroke-width="5"/><circle cx="22" cy="-12" r="6" fill="#111"/>
+    <ellipse cx="0" cy="24" rx="22" ry="18" fill="#111"/><ellipse cx="0" cy="34" rx="12" ry="6" fill="#ef4444"/>
+  </g>
+  <polygon points="0,360 450,360 450,600 0,600" fill="#5c3317" stroke="#111" stroke-width="7"/>
+  <rect x="12" y="400" width="426" height="118" rx="18" fill="rgba(255,217,61,0.2)" stroke="#fde047" stroke-width="6" stroke-dasharray="14 8"/>
+  <!-- Full Row of 6 Red Solo Cups across entire table! -->
+  <g transform="translate(52,458) scale(0.72)"><path d="M -26 -38 L 26 -38 L 36 36 Q 0 46 -36 36 Z" fill="url(#cupFR)" stroke="#111" stroke-width="6"/><path d="M -38 36 Q 0 47 38 36" stroke="#fff" stroke-width="7" fill="none"/></g>
+  <g transform="translate(121,458) scale(0.72)"><path d="M -26 -38 L 26 -38 L 36 36 Q 0 46 -36 36 Z" fill="url(#cupFR)" stroke="#111" stroke-width="6"/><path d="M -38 36 Q 0 47 38 36" stroke="#fff" stroke-width="7" fill="none"/></g>
+  <g transform="translate(190,458) scale(0.72)"><path d="M -26 -38 L 26 -38 L 36 36 Q 0 46 -36 36 Z" fill="url(#cupFR)" stroke="#111" stroke-width="6"/><path d="M -38 36 Q 0 47 38 36" stroke="#fff" stroke-width="7" fill="none"/></g>
+  <g transform="translate(259,458) scale(0.72)"><path d="M -26 -38 L 26 -38 L 36 36 Q 0 46 -36 36 Z" fill="url(#cupFR)" stroke="#111" stroke-width="6"/><path d="M -38 36 Q 0 47 38 36" stroke="#fff" stroke-width="7" fill="none"/></g>
+  <g transform="translate(328,458) scale(0.72)"><path d="M -26 -38 L 26 -38 L 36 36 Q 0 46 -36 36 Z" fill="url(#cupFR)" stroke="#111" stroke-width="6"/><path d="M -38 36 Q 0 47 38 36" stroke="#fff" stroke-width="7" fill="none"/></g>
+  <g transform="translate(397,458) scale(0.72)"><path d="M -26 -38 L 26 -38 L 36 36 Q 0 46 -36 36 Z" fill="url(#cupFR)" stroke="#111" stroke-width="6"/><path d="M -38 36 Q 0 47 38 36" stroke="#fff" stroke-width="7" fill="none"/></g>
+  <!-- Horizontal double arrow across entire row -->
+  <path d="M 30 548 L 420 548" stroke="#fde047" stroke-width="10" stroke-linecap="round"/>
+  <polygon points="18,548 44,532 44,564" fill="#fde047"/>
+  <polygon points="432,548 406,532 406,564" fill="#fde047"/>
+</svg>

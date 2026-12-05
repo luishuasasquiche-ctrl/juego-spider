@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 450 600">
+  <defs><radialGradient id="bgBO" cx="50%" cy="48%" r="55%"><stop offset="0%" stop-color="#3f1d1d"/><stop offset="45%" stop-color="#090505"/><stop offset="100%" stop-color="#000000"/></radialGradient></defs>
+  <rect width="450" height="600" fill="url(#bgBO)"/>
+  <!-- Broken Hanging Bulb at Top -->
+  <line x1="225" y1="0" x2="225" y2="115" stroke="#52525b" stroke-width="6"/>
+  <path d="M 190 115 L 260 115 L 245 145 L 205 145 Z" fill="#27272a" stroke="#71717a" stroke-width="4"/>
+  <circle cx="225" cy="162" r="22" fill="#18181b" stroke="#52525b" stroke-width="4"/>
+  <!-- Electric Sparks -->
+  <path d="M 188 168 L 165 182 L 178 192 L 152 208" stroke="#fde047" stroke-width="5" fill="none" stroke-linecap="round"/>
+  <path d="M 262 168 L 285 184 L 272 194 L 296 212" stroke="#fde047" stroke-width="5" fill="none" stroke-linecap="round"/>
+  <!-- Pairs of Glowing Creepy Eyes in Total Darkness! -->
+  <g fill="#ef4444">
+    <ellipse cx="110" cy="310" rx="14" ry="8"/><ellipse cx="152" cy="310" rx="14" ry="8"/>
+    <ellipse cx="305" cy="295" rx="14" ry="8"/><ellipse cx="347" cy="295" rx="14" ry="8"/>
+    <circle cx="205" cy="440" r="10"/><circle cx="245" cy="440" r="10"/>
+    <circle cx="185" cy="428" r="6"/><circle cx="265" cy="428" r="6"/>
+  </g>
+  <!-- Small Dim Flashlight Circle Revealing One Cup -->
+  <circle cx="225" cy="465" r="88" fill="rgba(255,220,140,0.12)" stroke="rgba(255,220,140,0.35)" stroke-width="4"/>
+</svg>

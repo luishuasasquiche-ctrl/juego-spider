@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 450 600">
+  <defs><radialGradient id="bgTor" cx="50%" cy="40%" r="72%"><stop offset="0%" stop-color="#dc2626"/><stop offset="55%" stop-color="#7f1d1d"/><stop offset="100%" stop-color="#1c0505"/></radialGradient></defs>
+  <rect width="450" height="600" fill="url(#bgTor)"/>
+  <polygon points="0,420 450,420 450,600 0,600" fill="#5c3317" stroke="#111" stroke-width="7"/>
+  <!-- Comic Funnel Tornado Swirl -->
+  <g fill="none" stroke="#e2e8f0" stroke-width="14" stroke-linecap="round" opacity="0.85">
+    <ellipse cx="225" cy="185" rx="135" ry="30"/>
+    <ellipse cx="225" cy="245" rx="108" ry="25"/>
+    <ellipse cx="225" cy="305" rx="82" ry="20"/>
+    <ellipse cx="225" cy="365" rx="56" ry="15"/>
+    <ellipse cx="225" cy="420" rx="34" ry="11"/>
+    <ellipse cx="225" cy="465" rx="18" ry="7"/>
+  </g>
+  <!-- Flying Swapped Red Solo Cups Around the Tornado! -->
+  <g transform="translate(108,215) rotate(-32) scale(0.75)"><path d="M -30 -38 L 30 -38 L 40 38 Q 0 48 -40 38 Z" fill="#ef4444" stroke="#111" stroke-width="6"/><path d="M -42 38 Q 0 50 42 38" stroke="#fff" stroke-width="7" fill="none"/></g>
+  <g transform="translate(342,265) rotate(36) scale(0.75)"><path d="M -30 -38 L 30 -38 L 40 38 Q 0 48 -40 38 Z" fill="#ef4444" stroke="#111" stroke-width="6"/><path d="M -42 38 Q 0 50 42 38" stroke="#fff" stroke-width="7" fill="none"/></g>
+  <g transform="translate(135,365) rotate(22) scale(0.72)"><path d="M -30 -38 L 30 -38 L 40 38 Q 0 48 -40 38 Z" fill="#ef4444" stroke="#111" stroke-width="6"/><path d="M -42 38 Q 0 50 42 38" stroke="#fff" stroke-width="7" fill="none"/></g>
+  <g transform="translate(318,390) rotate(-28) scale(0.72)"><path d="M -30 -38 L 30 -38 L 40 38 Q 0 48 -40 38 Z" fill="#ef4444" stroke="#111" stroke-width="6"/><path d="M -42 38 Q 0 50 42 38" stroke="#fff" stroke-width="7" fill="none"/></g>
+</svg>

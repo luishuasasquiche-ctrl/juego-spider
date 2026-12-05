@@ -189,6 +189,11 @@ io.on('connection', (socket) => {
     if (room) room.handleCardTarget(socket.id, payload || {});
   });
 
+  socket.on('choose_next_target', ({ targetPlayerId }) => {
+    const room = rooms.get(socketRoom.get(socket.id));
+    if (room) room.chooseNextPlayer(socket.id, targetPlayerId);
+  });
+
   socket.on('send_emote', ({ text }) => {
     const room = rooms.get(socketRoom.get(socket.id));
     if (room) room.sendEmote(socket.id, text);

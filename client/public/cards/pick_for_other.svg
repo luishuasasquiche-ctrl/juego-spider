@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 450 600">
+  <defs><radialGradient id="bgPO" cx="50%" cy="38%" r="72%"><stop offset="0%" stop-color="#22c55e"/><stop offset="55%" stop-color="#065f46"/><stop offset="100%" stop-color="#022c22"/></radialGradient></defs>
+  <rect width="450" height="600" fill="url(#bgPO)"/>
+  <polygon points="0,375 450,375 450,600 0,600" fill="#5c3317" stroke="#111" stroke-width="7"/>
+  <!-- Evil Grinning Mastermind Bean -->
+  <g transform="translate(225,235)">
+    <rect x="-66" y="-82" width="132" height="172" rx="64" fill="#4da6ff" stroke="#111" stroke-width="8"/>
+    <polygon points="-42,-34 -6,-20 -38,-14" fill="#fff" stroke="#111" stroke-width="4"/>
+    <polygon points="42,-34 6,-20 38,-14" fill="#fff" stroke="#111" stroke-width="4"/>
+    <path d="M -30 16 Q 0 46 30 16 Z" fill="#111"/><path d="M -22 18 L 22 18" stroke="#fff" stroke-width="6"/>
+  </g>
+  <!-- Glowing Target Ring Around Forced Cup -->
+  <ellipse cx="225" cy="515" rx="88" ry="32" fill="rgba(253,224,71,0.28)" stroke="#fde047" stroke-width="6"/>
+  <g transform="translate(225,460)"><path d="M -42 -52 L 42 -52 L 56 52 Q 0 66 -56 52 Z" fill="#dc2626" stroke="#111" stroke-width="6"/><path d="M -58 52 Q 0 68 58 52" stroke="#fff" stroke-width="7" fill="none"/></g>
+  <!-- Puppet Strings Controlling Rival's Cup -->
+  <line x1="150" y1="295" x2="188" y2="415" stroke="#fde047" stroke-width="5" stroke-dasharray="8 6"/>
+  <line x1="300" y1="295" x2="262" y2="415" stroke="#fde047" stroke-width="5" stroke-dasharray="8 6"/>
+</svg>

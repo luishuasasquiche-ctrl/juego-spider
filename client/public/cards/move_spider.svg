@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 450 600">
+  <defs><radialGradient id="bgMS" cx="50%" cy="40%" r="72%"><stop offset="0%" stop-color="#10b981"/><stop offset="55%" stop-color="#065f46"/><stop offset="100%" stop-color="#022c22"/></radialGradient></defs>
+  <rect width="450" height="600" fill="url(#bgMS)"/>
+  <polygon points="0,350 450,350 450,600 0,600" fill="#5c3317" stroke="#111" stroke-width="7"/>
+  <!-- Left Cup -->
+  <g transform="translate(115,465)"><path d="M -38 -48 L 38 -48 L 50 48 Q 0 60 -50 48 Z" fill="#dc2626" stroke="#111" stroke-width="6"/><path d="M -52 48 Q 0 62 52 48" stroke="#fff" stroke-width="7" fill="none"/></g>
+  <!-- Right Cup -->
+  <g transform="translate(335,465)"><path d="M -38 -48 L 38 -48 L 50 48 Q 0 60 -50 48 Z" fill="#dc2626" stroke="#111" stroke-width="6"/><path d="M -52 48 Q 0 62 52 48" stroke="#fff" stroke-width="7" fill="none"/></g>
+  <!-- Curved Glowing Path Moving Spider Across! -->
+  <path d="M 115 395 Q 225 185 335 395" stroke="#fde047" stroke-width="10" stroke-dasharray="16 10" fill="none" stroke-linecap="round"/>
+  <polygon points="344,404 316,386 346,374" fill="#fde047"/>
+  <!-- Sneaky Jumping Spider Mid-Air! -->
+  <g transform="translate(225,275)">
+    <g stroke="#111" stroke-width="8" stroke-linecap="round" fill="none">
+      <path d="M -28 -8 L -75 -38 L -90 -8"/><path d="M -28 8 L -78 16 L -88 52"/>
+      <path d="M 28 -8 L 75 -38 L 90 -8"/><path d="M 28 8 L 78 16 L 88 52"/>
+    </g>
+    <circle cx="0" cy="0" r="36" fill="#18181b" stroke="#fde047" stroke-width="5"/>
+    <circle cx="-12" cy="4" r="7" fill="#4ade80"/><circle cx="12" cy="4" r="7" fill="#4ade80"/>
+  </g>
+</svg>

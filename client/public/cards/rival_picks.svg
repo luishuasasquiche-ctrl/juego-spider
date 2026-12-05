@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 450 600">
+  <defs><radialGradient id="bgRP" cx="50%" cy="38%" r="72%"><stop offset="0%" stop-color="#ef4444"/><stop offset="55%" stop-color="#7f1d1d"/><stop offset="100%" stop-color="#220505"/></radialGradient></defs>
+  <rect width="450" height="600" fill="url(#bgRP)"/>
+  <polygon points="0,375 450,375 450,600 0,600" fill="#5c3317" stroke="#111" stroke-width="7"/>
+  <!-- Laughing Rival Bean Pointing at a Cup -->
+  <g transform="translate(225,235)">
+    <rect x="-66" y="-82" width="132" height="172" rx="64" fill="#ff944d" stroke="#111" stroke-width="8"/>
+    <path d="M -38 -16 L -12 -24 L -38 -32" stroke="#111" stroke-width="6" fill="none" stroke-linecap="round"/>
+    <path d="M 38 -16 L 12 -24 L 38 -32" stroke="#111" stroke-width="6" fill="none" stroke-linecap="round"/>
+    <path d="M -34 12 Q 0 50 34 12 Z" fill="#111"/><ellipse cx="0" cy="30" rx="16" ry="8" fill="#ef4444"/>
+  </g>
+  <!-- Cup Chosen by Rival + Lock Symbol -->
+  <g transform="translate(225,468)"><path d="M -42 -52 L 42 -52 L 56 52 Q 0 66 -56 52 Z" fill="#dc2626" stroke="#fde047" stroke-width="6"/><path d="M -58 52 Q 0 68 58 52" stroke="#fff" stroke-width="7" fill="none"/></g>
+  <!-- Giant Red Finger / Arrow Pointing Down -->
+  <polygon points="225,405 190,348 212,348 212,308 238,308 238,348 260,348" fill="#fde047" stroke="#111" stroke-width="6"/>
+</svg>

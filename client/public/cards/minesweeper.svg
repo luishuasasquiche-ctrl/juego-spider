@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 450 600">
+  <defs><radialGradient id="bgMine" cx="50%" cy="40%" r="72%"><stop offset="0%" stop-color="#10b981"/><stop offset="55%" stop-color="#064e3b"/><stop offset="100%" stop-color="#022c22"/></radialGradient></defs>
+  <rect width="450" height="600" fill="url(#bgMine)"/>
+  <!-- Radar rings -->
+  <circle cx="225" cy="390" r="175" fill="none" stroke="#4ade80" stroke-width="4" opacity="0.35"/>
+  <circle cx="225" cy="390" r="115" fill="none" stroke="#4ade80" stroke-width="4" opacity="0.5"/>
+  <!-- Detective Bean with Flashlight -->
+  <g transform="translate(225,215)">
+    <rect x="-62" y="-76" width="124" height="162" rx="60" fill="#5cd65c" stroke="#111" stroke-width="8"/>
+    <circle cx="-22" cy="-16" r="16" fill="#fff" stroke="#111" stroke-width="5"/><circle cx="-18" cy="-12" r="6" fill="#111"/>
+    <circle cx="22" cy="-16" r="16" fill="#fff" stroke="#111" stroke-width="5"/><circle cx="26" cy="-12" r="6" fill="#111"/>
+    <path d="M -18 22 Q 0 32 18 22" stroke="#111" stroke-width="6" fill="none" stroke-linecap="round"/>
+  </g>
+  <!-- Table + Row Scan Beam -->
+  <polygon points="0,350 450,350 450,600 0,600" fill="#4e2a12" stroke="#111" stroke-width="7"/>
+  <rect x="28" y="405" width="394" height="106" rx="18" fill="rgba(74,222,128,0.22)" stroke="#4ade80" stroke-width="6"/>
+  <!-- Scanner Number Badge -->
+  <g transform="translate(225,458)">
+    <circle cx="0" cy="0" r="44" fill="#052e16" stroke="#4ade80" stroke-width="6"/>
+    <text x="0" y="16" text-anchor="middle" font-family="Arial Black, sans-serif" font-size="48" fill="#4ade80">?2</text>
+  </g>
+  <g transform="translate(95,458) scale(0.75)"><path d="M -26 -36 L 26 -36 L 36 36 Q 0 46 -36 36 Z" fill="#dc2626" stroke="#111" stroke-width="6"/></g>
+  <g transform="translate(355,458) scale(0.75)"><path d="M -26 -36 L 26 -36 L 36 36 Q 0 46 -36 36 Z" fill="#dc2626" stroke="#111" stroke-width="6"/></g>
+</svg>

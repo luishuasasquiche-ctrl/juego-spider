@@ -451,6 +451,7 @@ export class SpiderTableScene {
     this.remoteHover = { playerId: null, cupIndex: -1, color: '#ffaa00' };
     this.roomState = null;
     this.peekedCups = new Map(); // cupIndex -> { hasSpider, expiresAt }
+    this.betrayedCup = null; // { index, expiresAt }
     this.swapFirstCup = -1;
     this.cameraShake = 0;
     this.clock = new THREE.Clock();
@@ -463,8 +464,8 @@ export class SpiderTableScene {
 
   buildEnvironment() {
     // Ambient dark horror base
-    const ambient = new THREE.AmbientLight(0x3a1c1c, 0.85);
-    this.scene.add(ambient);
+    this.ambientLight = new THREE.AmbientLight(0x3a1c1c, 0.85);
+    this.scene.add(this.ambientLight);
 
     // Overhead swinging pendant lamp + spotlight
     this.lampGroup = new THREE.Group();
@@ -491,6 +492,7 @@ export class SpiderTableScene {
     );
     bulb.position.y = -2.38;
     this.lampGroup.add(bulb);
+    this.bulbMesh = bulb;
 
     this.spotLight = new THREE.SpotLight(0xffd299, 58, 22, Math.PI * 0.36, 0.55, 1.35);
     this.spotLight.position.set(0, -2.4, 0);
@@ -502,19 +504,26 @@ export class SpiderTableScene {
     this.lampGroup.add(this.spotLight);
     this.lampGroup.add(this.spotLight.target);
 
-    // Spooky red cabin rim lights (matching the red side walls in the video!)
-    const leftRed = new THREE.PointLight(0xcc1a1a, 14, 14);
-    leftRed.position.set(-5.8, 2.6, -2.5);
-    this.scene.add(leftRed);
+    // Narrow cursor Flashlight for APAGÓN TOTAL (Blackout) card!
+    this.flashlight = new THREE.SpotLight(0xfff1c9, 0, 14, Math.PI * 0.13, 0.7, 1.4);
+    this.flashlight.position.set(0, 4.5, 4.2);
+    this.flashlight.target.position.set(0, 0, 0);
+    this.scene.add(this.flashlight);
+    this.scene.add(this.flashlight.target);
 
-    const rightRed = new THREE.PointLight(0xb81d24, 14, 14);
-    rightRed.position.set(5.8, 2.6, -2.5);
-    this.scene.add(rightRed);
+    // Spooky red cabin rim lights
+    this.leftRedLight = new THREE.PointLight(0xcc1a1a, 14, 14);
+    this.leftRedLight.position.set(-5.8, 2.6, -2.5);
+    this.scene.add(this.leftRedLight);
 
-    // Subtle front fill so characters across the table are crisp and readable
-    const frontFill = new THREE.PointLight(0xffb570, 8, 12);
-    frontFill.position.set(0, 2.8, 4.5);
-    this.scene.add(frontFill);
+    this.rightRedLight = new THREE.PointLight(0xb81d24, 14, 14);
+    this.rightRedLight.position.set(5.8, 2.6, -2.5);
+    this.scene.add(this.rightRedLight);
+
+    // Subtle front fill
+    this.frontFillLight = new THREE.PointLight(0xffb570, 8, 12);
+    this.frontFillLight.position.set(0, 2.8, 4.5);
+    this.scene.add(this.frontFillLight);
 
     // Wooden Table
     const woodTex = createWoodTexture('#59331c', '#2b1408');
@@ -761,6 +770,14 @@ export class SpiderTableScene {
     this.peekedCups.set(cupIndex, { hasSpider, expiresAt: performance.now() + 9000 });
   }
 
+  triggerBetrayalReveal(cupIndex) {
+    this.betrayedCup = { index: cupIndex, expiresAt: performance.now() + 3400 };
+  }
+
+  triggerTornadoSwaps(pairs = []) {
+    pairs.forEach(([a, b]) => this.triggerSwapAnimation(a, b));
+  }
+
   triggerCupLift(cupIndex) {
     const mesh = this.cupMeshes[cupIndex];
     if (!mesh) return;
@@ -790,17 +807,17 @@ export class SpiderTableScene {
   getPatternHighlightSet(anchorIndex) {
     const set = new Set();
     if (anchorIndex < 0) return set;
-    const pattern = this.roomState?.turnStage === 'pick_pattern' ? this.roomState.pickPattern : null;
+    const stage = this.roomState?.turnStage;
+    const pattern = stage === 'pick_pattern' ? this.roomState.pickPattern : stage === 'card_minesweeper' ? 'full_row' : null;
     if (!pattern) return set;
 
     const { rows, cols } = this.cupGridMeta;
     const r = Math.floor(anchorIndex / cols);
     const c = anchorIndex % cols;
 
-    if (pattern === 'row_4') {
-      const startCol = Math.min(c, Math.max(0, cols - 4));
-      for (let k = 0; k < 4 && startCol + k < cols; k++) {
-        set.add(r * cols + (startCol + k));
+    if (pattern === 'full_row') {
+      for (let col = 0; col < cols; col++) {
+        set.add(r * cols + col);
       }
     } else if (pattern === 'square_4') {
       const startRow = Math.min(r, Math.max(0, rows - 2));
@@ -989,12 +1006,26 @@ export class SpiderTableScene {
     const elapsed = this.clock.getElapsedTime();
     const now = performance.now();
 
-    // Swinging overhead pendant lamp
+    // Swinging overhead pendant lamp & APAGÓN TOTAL (Blackout) lighting!
+    const isBlackout = Boolean(this.roomState?.blackoutActive);
     if (this.lampGroup) {
       this.lampGroup.rotation.z = Math.sin(elapsed * 0.9) * 0.045;
       this.lampGroup.rotation.x = Math.cos(elapsed * 0.65) * 0.025;
-      // Subtle atmospheric flicker
-      this.spotLight.intensity = 56 + Math.sin(elapsed * 13) * 1.4 + (Math.random() < 0.015 ? -8 : 0);
+      if (isBlackout) {
+        this.spotLight.intensity = 0;
+        this.ambientLight.intensity = 0.04;
+        this.leftRedLight.intensity = 0.6;
+        this.rightRedLight.intensity = 0.6;
+        this.frontFillLight.intensity = 0;
+        if (this.bulbMesh) this.bulbMesh.material.color.setHex(0x18181b);
+      } else {
+        this.spotLight.intensity = 56 + Math.sin(elapsed * 13) * 1.4 + (Math.random() < 0.015 ? -8 : 0);
+        this.ambientLight.intensity = 0.85;
+        this.leftRedLight.intensity = 14;
+        this.rightRedLight.intensity = 14;
+        this.frontFillLight.intensity = 8;
+        if (this.bulbMesh) this.bulbMesh.material.color.setHex(0xffdf99);
+      }
     }
 
     // Floating dust drift
@@ -1017,13 +1048,25 @@ export class SpiderTableScene {
     }
     this.camera.lookAt(this.currentCamLook);
 
-    // Determine focus target for character eye tracking
+    // Focus target for character eye tracking AND Blackout Flashlight!
     const focusCupIdx =
       this.remoteHover.cupIndex !== -1 ? this.remoteHover.cupIndex : this.localHoveredCup;
     const focusPos =
       focusCupIdx >= 0 && this.cupMeshes[focusCupIdx]
         ? this.cupMeshes[focusCupIdx].position
         : new THREE.Vector3(0, 0.2, 0);
+
+    if (this.flashlight) {
+      if (isBlackout) {
+        this.flashlight.intensity = 34;
+        this.flashlight.target.position.lerp(focusPos, 1 - Math.exp(-14 * dt));
+      } else {
+        this.flashlight.intensity = 0;
+      }
+    }
+
+    const betrayedActive = this.betrayedCup && this.betrayedCup.expiresAt > now;
+    if (this.betrayedCup && !betrayedActive) this.betrayedCup = null;
 
     // Compute multi-cup pattern preview set if active (FILA DE 4 or CUADRADO 2x2!)
     const activePatternAnchor =
@@ -1109,8 +1152,22 @@ export class SpiderTableScene {
         cup.rotation.x += ((isHovered ? -0.14 : 0) - cup.rotation.x) * Math.min(1, dt * 12);
         cup.rotation.z *= 0.85;
 
-        // Color feedback (like yellow/orange cup glow in the video!)
-        if (isSwapSelected) {
+        // Color feedback (blocked for rival chooser, betrayed beacon, swap/move selected, peeked, hover, own spider)
+        const cupMeta = this.roomState?.cups?.[idx];
+        const isBlocked = Boolean(cupMeta?.blockedForChooser);
+        const isBetrayed = betrayedActive && this.betrayedCup.index === idx;
+        const isMinesweeperHover = inPattern && this.roomState?.turnStage === 'card_minesweeper';
+
+        if (isBlocked) {
+          cup.userData.redMat.color.setHex(0x3f3f46);
+          cup.userData.ringMat.color.setHex(0x71717a);
+          cup.userData.ringMat.opacity = 0.45;
+        } else if (isBetrayed) {
+          const pulse = 0.65 + Math.sin(elapsed * 16) * 0.35;
+          cup.userData.redMat.color.setHex(0xfacc15);
+          cup.userData.ringMat.color.setHex(0xef4444);
+          cup.userData.ringMat.opacity = pulse;
+        } else if (isSwapSelected) {
           cup.userData.redMat.color.setHex(0x38bdf8);
           cup.userData.ringMat.color.setHex(0x38bdf8);
           cup.userData.ringMat.opacity = 0.85;
@@ -1119,6 +1176,10 @@ export class SpiderTableScene {
           cup.userData.redMat.color.setHex(peek.hasSpider ? 0xaa1133 : 0x15803d);
           cup.userData.ringMat.color.setHex(pCol);
           cup.userData.ringMat.opacity = 0.9;
+        } else if (isMinesweeperHover) {
+          cup.userData.redMat.color.setHex(0x22c55e);
+          cup.userData.ringMat.color.setHex(0x4ade80);
+          cup.userData.ringMat.opacity = 0.85;
         } else if (isHovered) {
           cup.userData.redMat.color.setHex(0xff7b1c);
           cup.userData.ringMat.color.set(

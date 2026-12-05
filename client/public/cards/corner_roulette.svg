@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 450 600">
+  <defs><radialGradient id="bgCR" cx="50%" cy="45%" r="72%"><stop offset="0%" stop-color="#b91c1c"/><stop offset="58%" stop-color="#450a0a"/><stop offset="100%" stop-color="#140303"/></radialGradient></defs>
+  <rect width="450" height="600" fill="url(#bgCR)"/>
+  <!-- Top-down Wooden Board -->
+  <rect x="40" y="165" width="370" height="365" rx="22" fill="#5c3317" stroke="#111" stroke-width="8"/>
+  <!-- Diagonal X Cross Connecting All 4 Corners! -->
+  <line x1="95" y1="220" x2="355" y2="475" stroke="#fde047" stroke-width="8" stroke-dasharray="14 10"/>
+  <line x1="355" y1="220" x2="95" y2="475" stroke="#fde047" stroke-width="8" stroke-dasharray="14 10"/>
+  <!-- 4 Glowing Highlighted Corner Cups -->
+  <g transform="translate(95,220)"><circle r="44" fill="rgba(253,224,71,0.32)" stroke="#fde047" stroke-width="5"/><circle r="28" fill="#ef4444" stroke="#fff" stroke-width="5"/></g>
+  <g transform="translate(355,220)"><circle r="44" fill="rgba(253,224,71,0.32)" stroke="#fde047" stroke-width="5"/><circle r="28" fill="#ef4444" stroke="#fff" stroke-width="5"/></g>
+  <g transform="translate(95,475)"><circle r="44" fill="rgba(253,224,71,0.32)" stroke="#fde047" stroke-width="5"/><circle r="28" fill="#ef4444" stroke="#fff" stroke-width="5"/></g>
+  <g transform="translate(355,475)"><circle r="44" fill="rgba(253,224,71,0.32)" stroke="#fde047" stroke-width="5"/><circle r="28" fill="#ef4444" stroke="#fff" stroke-width="5"/></g>
+  <!-- Giant Spider in Center -->
+  <g transform="translate(225,348)">
+    <g stroke="#111" stroke-width="8" stroke-linecap="round" fill="none">
+      <path d="M -22 -10 L -65 -35"/><path d="M -24 6 L -68 25"/>
+      <path d="M 22 -10 L 65 -35"/><path d="M 24 6 L 68 25"/>
+    </g>
+    <circle r="32" fill="#111" stroke="#ef4444" stroke-width="4"/>
+    <circle cx="-10" cy="4" r="6" fill="#ef4444"/><circle cx="10" cy="4" r="6" fill="#ef4444"/>
+  </g>
+</svg>
