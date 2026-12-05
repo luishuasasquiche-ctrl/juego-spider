@@ -13,11 +13,13 @@ import {
   Eye,
   EyeOff,
   Palette,
-  Volume2
+  Volume2,
+  BookOpen
 } from 'lucide-react';
 import { ScareRecorder } from '../audio/scareRecorder';
 import { soundEngine, VOICE_TONE_OPTIONS } from '../audio/soundEngine';
 import { VolumeControl } from './VolumeControl';
+import { CardAlbumModal } from './CardAlbumModal';
 
 const COLORS = [
   { hex: '#4da6ff', label: 'Azul' },
@@ -134,6 +136,7 @@ export function LobbyScreen({
   const [showSettings, setShowSettings] = useState(false);
   const [showCustomizer, setShowCustomizer] = useState(false);
   const [showScareStudio, setShowScareStudio] = useState(false);
+  const [showAlbum, setShowAlbum] = useState(false);
 
   const [scareTab, setScareTab] = useState('voice'); // 'voice' | 'default'
   const [defaultSounds, setDefaultSounds] = useState([]);
@@ -269,6 +272,11 @@ export function LobbyScreen({
           <button className="btn btn-compact" onClick={() => setShowCustomizer((v) => !v)}>
             <Palette size={16} color={me?.color || '#ffd93d'} />
             <span>PERSONAJE</span>
+          </button>
+
+          <button className="btn btn-compact" onClick={() => setShowAlbum(true)}>
+            <BookOpen size={16} color="#93c5fd" />
+            <span>ÁLBUM</span>
           </button>
 
           <VolumeControl
@@ -582,6 +590,15 @@ export function LobbyScreen({
           </div>
         </div>
       )}
+
+      {/* Lobby Card Album Modal (Inspect all cards & Host enable/disable!) */}
+      <CardAlbumModal
+        open={showAlbum}
+        onClose={() => setShowAlbum(false)}
+        isHost={isHost}
+        disabledCards={state.settings?.disabledCards || []}
+        onToggleCard={(cardId) => onUpdateSettings({ toggleCardId: cardId })}
+      />
 
       {/* Host Game Rules Modal */}
       {showSettings && isHost && (

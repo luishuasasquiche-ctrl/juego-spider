@@ -120,7 +120,7 @@ export function GameHUD({
                 </span>
                 <span style={{ fontSize: '0.78rem' }}>
                   {p.hasScareAudio && p.scarePreset === 'custom' ? '🎙️' : ''}
-                  {p.shield && p.alive ? '🛡️' : ''}
+                  {p.shield && p.alive ? `🛡️${p.shieldTurns || 1}` : ''}
                 </span>
               </div>
 

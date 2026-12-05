@@ -4,7 +4,7 @@ const http = require('http');
 const express = require('express');
 const cors = require('cors');
 const { Server } = require('socket.io');
-const { SpiderRoom, generateRoomCode } = require('./gameEngine');
+const { SpiderRoom, generateRoomCode, ALL_CARDS } = require('./gameEngine');
 
 const app = express();
 app.use(cors());
@@ -39,6 +39,10 @@ function listDefaultSounds() {
 
 app.get('/api/default-sounds', (req, res) => {
   res.json({ sounds: listDefaultSounds() });
+});
+
+app.get('/api/cards', (req, res) => {
+  res.json({ cards: ALL_CARDS });
 });
 
 app.use(express.static(publicDir));

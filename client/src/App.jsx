@@ -142,34 +142,22 @@ export default function App() {
       );
     });
 
-    socket.on('powerup_used', ({ playerName, targetName, blocked, eliminated, type, cupIndex }) => {
+    socket.on('powerup_used', ({ playerName, type, cupIndex }) => {
       if (type === 'shield') {
         soundEngine.playPowerup();
-        showToast(`🛡️ ¡${playerName} activó un ESCUDO anti-arañas!`);
+        showToast(`🛡️ ¡${playerName} activó un ESCUDO por 2 turnos!`);
+      } else if (type === 'shield_expired') {
+        showToast(`🛡️ El escudo de ${playerName} se agotó.`, 2200);
       } else if (type === 'heal') {
         soundEngine.playPowerup();
         showToast(`❤️ ¡${playerName} recuperó una vida extra!`);
-      } else if (type === 'reveal_safe') {
-        sceneRef.current?.triggerRadarDestroy(cupIndex);
-        soundEngine.playSafeCup();
-        showToast(`✨ ¡${playerName} despejó un vaso vacío con Pisada Segura!`);
-      } else if (type === 'venom_dart') {
-        soundEngine.playBadCard();
-        showToast(
-          blocked
-            ? `🛡️ ¡${targetName} bloqueó con su escudo el Dardo Venenoso de ${playerName}!`
-            : eliminated
-              ? `☠️ ¡${playerName} ELIMINÓ a ${targetName} con un Dardo Venenoso!`
-              : `☠️ ¡${playerName} le quitó 1 vida a ${targetName} con un Dardo Venenoso!`,
-          3400
-        );
       } else if (type === 'radar') {
         sceneRef.current?.triggerRadarDestroy(cupIndex);
         soundEngine.playPowerup();
         showToast(`🎯 ¡${playerName} eliminó una araña con el Exterminador!`);
       } else if (type === 'skip') {
         soundEngine.playPowerup();
-        showToast(`⏭️ ¡${playerName} saltó su turno a salvo!`);
+        showToast(`⏭️ ¡${playerName} omitió su turno a salvo!`);
       } else if (type === 'peek') {
         showToast(`🔍 ${playerName} espió secretamente un vaso...`);
       } else if (type === 'add_spider') {
