@@ -981,7 +981,9 @@ class SpiderRoom {
       this.usedOnceCards.add(card.id);
     }
 
-    const revealDurationMs = player.isBot ? 5200 : 7400;
+    // Human players control when to continue by clicking OK (generous 28s AFK safety fallback).
+    // Bots pause 3.8s so everyone can read the bot's card clearly before it resolves!
+    const revealDurationMs = player.isBot ? 3800 : 28000;
     this.cardRevealEndsAt = Date.now() + revealDurationMs;
 
     this.activePackCard = {
@@ -989,7 +991,8 @@ class SpiderRoom {
       playerId: player.id,
       playerName: player.name,
       playerColor: player.color,
-      endsAt: this.cardRevealEndsAt
+      endsAt: this.cardRevealEndsAt,
+      waitForOk: !player.isBot
     };
     this.pendingCardRef = { player, card };
 
@@ -1025,14 +1028,19 @@ class SpiderRoom {
     this.activePackCard = null;
     this.cardRevealEndsAt = null;
 
-    // --- GOOD CARDS ---
+    // --- GOOD CARDS (each sets turnStage='resolving_action' briefly so everyone clearly sees the action on the 3D table before next player's modal!) ---
     if (card.id === 'skip_turn') {
+      this.resolving = true;
+      this.turnStage = 'resolving_action';
       this.io.to(this.code).emit('powerup_used', { playerId: player.id, playerName: player.name, type: 'skip' });
-      this.advanceTurn(false);
+      this.broadcastState();
+      this.phaseTimer = setTimeout(() => this.advanceTurn(false), 2000);
       return;
     }
 
     if (card.id === 'reverse') {
+      this.resolving = true;
+      this.turnStage = 'resolving_action';
       this.turnDirection *= -1;
       this.io.to(this.code).emit('powerup_used', {
         playerId: player.id,
@@ -1041,20 +1049,24 @@ class SpiderRoom {
         direction: this.turnDirection
       });
       this.broadcastState();
-      this.phaseTimer = setTimeout(() => this.advanceTurn(false), 1100);
+      this.phaseTimer = setTimeout(() => this.advanceTurn(false), 2200);
       return;
     }
 
     if (card.id === 'shield') {
+      this.resolving = true;
+      this.turnStage = 'resolving_action';
       player.shield = true;
       player.shieldTurns = 2;
       this.io.to(this.code).emit('powerup_used', { playerId: player.id, playerName: player.name, type: 'shield' });
       this.broadcastState();
-      this.phaseTimer = setTimeout(() => this.advanceTurn(true), 1100);
+      this.phaseTimer = setTimeout(() => this.advanceTurn(true), 2200);
       return;
     }
 
     if (card.id === 'heal') {
+      this.resolving = true;
+      this.turnStage = 'resolving_action';
       let grantedShield = false;
       if (player.lives < this.settings.lives) {
         player.lives += 1;
@@ -1065,7 +1077,7 @@ class SpiderRoom {
       }
       this.io.to(this.code).emit('powerup_used', { playerId: player.id, playerName: player.name, type: 'heal' });
       this.broadcastState();
-      this.phaseTimer = setTimeout(() => this.advanceTurn(grantedShield), 1100);
+      this.phaseTimer = setTimeout(() => this.advanceTurn(grantedShield), 2200);
       return;
     }
 
@@ -1197,6 +1209,8 @@ class SpiderRoom {
     }
 
     if (card.id === 'betrayal') {
+      this.resolving = true;
+      this.turnStage = 'resolving_action';
       const ownCups = this.cups.filter((c) => !c.opened && c.spiders.includes(player.id));
       if (ownCups.length > 0) {
         const exposed = ownCups[Math.floor(Math.random() * ownCups.length)];
@@ -1207,7 +1221,9 @@ class SpiderRoom {
           color: player.color
         });
       }
-      this.phaseTimer = setTimeout(() => this.enterPickCupStage(player, 22000), 1200);
+      this.broadcastState();
+      // Full 3.2s pause so EVERYONE sees the glowing betrayed spider cup before player picks!
+      this.phaseTimer = setTimeout(() => this.enterPickCupStage(player, 22000), 3200);
       return;
     }
 
@@ -1219,6 +1235,8 @@ class SpiderRoom {
     }
 
     if (card.id === 'tornado') {
+      this.resolving = true;
+      this.turnStage = 'resolving_action';
       const closed = this.cups.filter((c) => !c.opened).sort(() => Math.random() - 0.5);
       // Move ONLY 2 or 3 pairs (4-6 cups), NOT the whole table!
       const pairCount = Math.min(closed.length >= 6 ? 3 : 2, Math.floor(closed.length / 2));
@@ -1235,7 +1253,8 @@ class SpiderRoom {
         pairs
       });
       this.broadcastState();
-      this.phaseTimer = setTimeout(() => this.enterPickCupStage(player, 22000), 1100);
+      // Clear 2.2s pause so everyone watches the swirling cups finish swapping!
+      this.phaseTimer = setTimeout(() => this.enterPickCupStage(player, 22000), 2200);
       return;
     }
 
@@ -1329,6 +1348,8 @@ class SpiderRoom {
     if (!target || !target.alive || targetPlayerId === socketId) return;
 
     this.clearTimers();
+    this.resolving = true;
+    this.turnStage = 'resolving_action';
     const finishingPlayer = this.players.get(socketId);
     this.tickShieldOnTurnEnd(finishingPlayer, false);
 
@@ -1338,14 +1359,17 @@ class SpiderRoom {
       targetName: target.name,
       type: 'choose_next'
     });
+    this.broadcastState();
 
     const targetIdx = this.turnOrder.indexOf(targetPlayerId);
-    if (targetIdx !== -1) {
-      this.currentTurnIndex = targetIdx;
-      this.beginTurn();
-    } else {
-      this.advanceTurn(false);
-    }
+    this.phaseTimer = setTimeout(() => {
+      if (targetIdx !== -1) {
+        this.currentTurnIndex = targetIdx;
+        this.beginTurn();
+      } else {
+        this.advanceTurn(false);
+      }
+    }, 1900);
   }
 
   enterPatternPickStage(player, pattern, durationMs = 22000) {
@@ -1588,6 +1612,7 @@ class SpiderRoom {
       if (!cup || cup.opened) return;
       this.clearTimers();
       this.resolving = true;
+      this.turnStage = 'resolving_action';
 
       if (!player.isBot) {
         this.io.to(socketId).emit('peek_result', {
@@ -1603,7 +1628,7 @@ class SpiderRoom {
         cupIndex
       });
       this.broadcastState();
-      this.phaseTimer = setTimeout(() => this.advanceTurn(false), 1400);
+      this.phaseTimer = setTimeout(() => this.advanceTurn(false), 2300);
       return;
     }
 
@@ -1612,6 +1637,7 @@ class SpiderRoom {
       if (!cup || cup.opened) return;
       this.clearTimers();
       this.resolving = true;
+      this.turnStage = 'resolving_action';
 
       const { cols } = getGridDimensions(this.settings.gridSize);
       const row = Math.floor(cupIndex / cols);
@@ -1630,7 +1656,7 @@ class SpiderRoom {
         type: 'minesweeper'
       });
       this.broadcastState();
-      this.phaseTimer = setTimeout(() => this.advanceTurn(false), 1600);
+      this.phaseTimer = setTimeout(() => this.advanceTurn(false), 2600);
       return;
     }
 
@@ -1642,8 +1668,8 @@ class SpiderRoom {
 
       this.clearTimers();
       this.resolving = true;
+      this.turnStage = 'resolving_action';
 
-      // Move spider secretly from fromCup -> toCup!
       const idx = fromCup.spiders.indexOf(player.id);
       if (idx !== -1) fromCup.spiders.splice(idx, 1);
       toCup.spiders.push(player.id);
@@ -1657,7 +1683,7 @@ class SpiderRoom {
         type: 'move_spider'
       });
       this.broadcastState();
-      this.phaseTimer = setTimeout(() => this.advanceTurn(false), 1200);
+      this.phaseTimer = setTimeout(() => this.advanceTurn(false), 2200);
       return;
     }
 

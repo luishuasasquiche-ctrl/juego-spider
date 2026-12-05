@@ -107,7 +107,10 @@ export function GameHUD({
   }
 
   const hideTopBanner =
-    state.phase === 'playing' && (state.turnStage === 'choose' || state.turnStage === 'pack_reveal');
+    state.phase === 'playing' &&
+    (state.turnStage === 'choose' ||
+      state.turnStage === 'pack_reveal' ||
+      state.turnStage === 'resolving_action');
 
   const showChooseNextModal =
     state.phase === 'playing' && state.turnStage === 'card_choose_next' && isMyTurn;

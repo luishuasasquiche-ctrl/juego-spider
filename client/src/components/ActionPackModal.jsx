@@ -63,12 +63,14 @@ export function ActionPackModal({ state, onChooseAction, onConfirmCard }) {
               Próximo Pack: 🟢 {goodPct}% Buena / 🔴 {badPct}% Mala
             </div>
             {isMyTurn ? (
-              <button type="button" className="btn tc-ok-btn" onClick={onConfirmCard}>
-                OK {secsLeft > 0 ? `(${secsLeft}s)` : ''}
+              <button type="button" className="btn btn-gold tc-ok-btn" onClick={onConfirmCard}>
+                OK — CONTINUAR
               </button>
             ) : (
-              <div style={{ fontSize: '0.82rem', color: '#d4d4d8', marginTop: 8 }}>
-                Aplicando carta de <strong>{card.playerName}</strong> {secsLeft > 0 ? `(${secsLeft}s)...` : '...'}
+              <div style={{ fontSize: '0.84rem', color: '#fde68a', marginTop: 10, fontWeight: 700 }}>
+                {card.waitForOk
+                  ? `Esperando a que ${card.playerName} presione OK...`
+                  : `Ejecutando carta de ${card.playerName} ${secsLeft > 0 ? `(${secsLeft}s)...` : '...'}`}
               </div>
             )}
           </div>
