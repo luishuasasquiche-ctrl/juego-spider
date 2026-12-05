@@ -361,22 +361,22 @@ function createBeanCharacter(player) {
   // Tiny 3D spiders crawling on the corpse!
   const corpseSpider1 = createSpiderMesh('#ef4444');
   corpseSpider1.scale.setScalar(0.55);
-  corpseSpider1.position.set(0.25, 1.38, 0.32);
-  corpseSpider1.rotation.set(0.4, 0.6, 0.2);
+  corpseSpider1.position.set(0.26, 1.38, 0.34);
+  corpseSpider1.rotation.set(0.3, 0.5, 0.15);
   corpseProps.add(corpseSpider1);
 
   const corpseSpider2 = createSpiderMesh('#ffdd33');
   corpseSpider2.scale.setScalar(0.45);
-  corpseSpider2.position.set(-0.32, 0.92, 0.45);
-  corpseSpider2.rotation.set(-0.2, -0.8, -0.3);
+  corpseSpider2.position.set(-0.3, 0.92, 0.42);
+  corpseSpider2.rotation.set(-0.2, -0.7, -0.25);
   corpseProps.add(corpseSpider2);
 
-  // Dark cartoon puddle beneath the slumped body on the table edge
-  const puddleMat = new THREE.MeshBasicMaterial({ color: 0x7f1d1d, transparent: true, opacity: 0.85, side: THREE.DoubleSide });
-  const puddle = new THREE.Mesh(new THREE.CircleGeometry(0.62, 18), puddleMat);
-  puddle.rotation.x = -Math.PI / 2;
-  puddle.position.set(0.15, 0.26, 0.88);
-  corpseProps.add(puddle);
+  // Subtle ghost/rip halo hovering cleanly above the dead character's head
+  const haloMat = new THREE.MeshBasicMaterial({ color: 0xfca5a5, transparent: true, opacity: 0.55 });
+  const deadHalo = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.032, 8, 24), haloMat);
+  deadHalo.rotation.x = Math.PI / 2;
+  deadHalo.position.set(0, 2.02, 0);
+  corpseProps.add(deadHalo);
 
   corpseProps.visible = false;
   group.add(corpseProps);
@@ -675,7 +675,7 @@ export class SpiderTableScene {
       ud.shieldMesh.visible = Boolean(p.shield && p.alive);
 
       if (!p.alive) {
-        // Slumped Dead Corpse Pose collapsed onto the wooden table edge!
+        // Slumped Dead Corpse Pose BACKWARD & SIDEWAYS behind the table so it NEVER blocks any cups!
         ud.bodyMat.color.copy(ud.corpseColor);
         ud.leftEye.visible = false;
         ud.rightEye.visible = false;
@@ -685,8 +685,8 @@ export class SpiderTableScene {
         ud.corpseProps.visible = true;
         ud.mouth.scale.set(1.4, 1.2, 0.6);
 
-        mesh.position.set(seat.pos[0], seat.pos[1] - 0.14, seat.pos[2] + 0.15);
-        mesh.rotation.set(0.95, seat.rotY, idx % 2 === 0 ? 0.32 : -0.32);
+        mesh.position.set(seat.pos[0], seat.pos[1] - 0.24, seat.pos[2] - 0.48);
+        mesh.rotation.set(-0.48, seat.rotY, idx % 2 === 0 ? 0.56 : -0.56);
       } else {
         ud.bodyMat.color.copy(ud.originalColor);
         ud.leftEye.visible = true;
@@ -826,13 +826,13 @@ export class SpiderTableScene {
 
   triggerCupReveal(payload) {
     const { cupIndex, hasSpider, ownerColor, blockedByShield, delayedAmbush } = payload;
-    const mesh = this.cupMeshes[cupIndex];
-    if (!mesh) return;
+    const mesh = cupIndex >= 0 ? this.cupMeshes[cupIndex] : null;
+    if (!mesh && cupIndex >= 0) return;
 
     const now = performance.now();
     if (hasSpider) {
-      this.cameraShake = blockedByShield ? 0.16 : delayedAmbush ? 0.72 : 0.45;
-      if (!delayedAmbush) {
+      this.cameraShake = blockedByShield ? 0.16 : delayedAmbush ? 0.72 : 0.48;
+      if (mesh && !delayedAmbush) {
         this.cupAnimations.set(cupIndex, {
           type: 'spider_pop',
           startTime: now,
@@ -840,11 +840,15 @@ export class SpiderTableScene {
         });
       }
 
-      // Spawn leaping 3D spider (BIGGER and FASTER if delayed ambush!)
+      // Spawn leaping 3D spider (from cup OR dropping from the ceiling on Direct Bite!)
       const spider = createSpiderMesh(ownerColor || '#ff2222');
-      spider.position.copy(mesh.userData.basePos);
-      spider.position.y = 0.08;
-      spider.scale.setScalar(delayedAmbush ? 1.85 : 1.38);
+      if (mesh) {
+        spider.position.copy(mesh.userData.basePos);
+        spider.position.y = 0.08;
+      } else {
+        spider.position.set(0, 3.2, -0.6);
+      }
+      spider.scale.setScalar(delayedAmbush ? 1.85 : 1.45);
       this.scene.add(spider);
 
       const targetPos = this.camera.position.clone().lerp(spider.position, delayedAmbush ? 0.16 : 0.24);
@@ -856,11 +860,10 @@ export class SpiderTableScene {
         duration: blockedByShield ? 900 : 1950
       });
 
-      // Shock all characters around the table!
       for (const charMesh of this.characterMeshes.values()) {
         charMesh.userData.shockUntil = now + 2400;
       }
-    } else {
+    } else if (mesh) {
       this.cupAnimations.set(cupIndex, {
         type: 'safe_vanish',
         startTime: now,

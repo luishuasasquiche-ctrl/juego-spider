@@ -1,7 +1,7 @@
 // Authoritative Spider Roulette Game Engine
-// Features: Real MP3s from sonido-default, Cup vs Action Pack (44/56 dynamic odds),
-// Illustrated Cards (no swap/shuffle; added FILA DE 4 & CUADRADO 2x2!),
-// Duplicate-Cup Spider Scattering, Loud AI Screams, and Delayed Fake-Out Jumpscares!
+// - Single-Match Finish (NO table reset to Round 2 — escalates into Sudden Death Card Duel if 0 cups remain!)
+// - 3-Tier Rarity System (common / rare / epic) that dynamically scales with match progress
+// - Real MP3s from sonido-default, Cup vs Action Pack, FILA DE 4 & CUADRADO 2x2, Delayed Ambush Scares
 
 const PLAYER_COLORS = [
   { id: 'blue', hex: '#4da6ff', name: 'Azul' },
@@ -20,84 +20,157 @@ const VALID_PITCHES = ['normal', 'demon', 'chipmunk', 'robot', 'ghost'];
 
 const GOOD_CARDS = [
   {
-    id: 'shield',
+    id: 'peek',
     kind: 'good',
-    title: 'ESCUDO ARÁCNIDO',
-    image: '/cards/shield.jpg',
-    desc: 'Activas un escudo anti-arañas y pasas tu turno a salvo.'
+    rarity: 'common',
+    rarityLabel: 'COMÚN',
+    title: 'OJO DE ARAÑA',
+    image: '/cards/peek.jpg',
+    tag: '🔍 Espiar 1 vaso',
+    desc: 'Espía en secreto debajo de 1 vaso de la mesa para saber si es seguro y pasas turno.'
   },
   {
     id: 'skip_turn',
     kind: 'good',
+    rarity: 'common',
+    rarityLabel: 'COMÚN',
     title: 'SALTO SEGURO',
     image: '/cards/skip_turn.jpg',
-    desc: '¡Te salvas este turno! Pasa directo al siguiente jugador.'
+    tag: '⏭️ Saltar turno',
+    desc: '¡Te salvas este turno sin tocar ningún vaso! Pasa directo al siguiente jugador.'
   },
   {
-    id: 'heal',
+    id: 'reveal_safe',
     kind: 'good',
-    title: 'VIDA EXTRA',
-    image: '/cards/heal.jpg',
-    desc: 'Recuperas +1 corazón (o escudo si tienes vida llena) y pasas turno.'
+    rarity: 'common',
+    rarityLabel: 'COMÚN',
+    title: 'PISADA SEGURA',
+    image: '/cards/reveal_safe.svg',
+    tag: '✨ Limpiar 1 vaso vacío',
+    desc: 'Retira automáticamente 1 vaso vacío de la mesa sin riesgo y pasas turno a salvo.'
+  },
+  {
+    id: 'shield',
+    kind: 'good',
+    rarity: 'rare',
+    rarityLabel: 'RARA',
+    title: 'ESCUDO ARÁCNIDO',
+    image: '/cards/shield.jpg',
+    tag: '🛡️ Bloquea 1 araña',
+    desc: 'Activas un escudo protector que bloquea la próxima araña que te muerda y pasas turno.'
   },
   {
     id: 'radar',
     kind: 'good',
+    rarity: 'rare',
+    rarityLabel: 'RARA',
     title: 'EXTERMINADOR',
     image: '/cards/radar.jpg',
-    desc: 'Elimina automáticamente 1 araña oculta de la mesa sin riesgo.'
+    tag: '🎯 Destruye 1 araña',
+    desc: 'Un láser detecta y elimina automáticamente 1 araña oculta de la mesa sin riesgo.'
   },
   {
-    id: 'peek',
+    id: 'heal',
     kind: 'good',
-    title: 'OJO DE ARAÑA',
-    image: '/cards/peek.jpg',
-    desc: 'Espía en secreto debajo de 1 vaso de la mesa y pasas turno.'
+    rarity: 'epic',
+    rarityLabel: 'ÉPICA',
+    title: 'VIDA EXTRA',
+    image: '/cards/heal.jpg',
+    tag: '❤️ +1 Vida / Escudo',
+    desc: 'Recuperas +1 corazón perdido (o ganas un escudo si ya tienes vida completa).'
+  },
+  {
+    id: 'venom_dart',
+    kind: 'good',
+    rarity: 'epic',
+    rarityLabel: 'ÉPICA',
+    title: 'DARDO VENENOSO',
+    image: '/cards/venom_dart.svg',
+    tag: '☠️ -1 Vida a un rival',
+    desc: '¡Golpe letal! Lanzas un dardo que le quita 1 vida directa a un rival al azar.'
   }
 ];
 
 const BAD_CARDS = [
   {
-    id: 'double_pick',
-    kind: 'bad',
-    title: 'DOBLE VASO',
-    image: '/cards/double_pick.jpg',
-    desc: 'Mala suerte... ¡Debes levantar 2 vasos seguidos en este turno!'
-  },
-  {
-    id: 'flip_3',
-    kind: 'bad',
-    title: 'FLIP 3',
-    image: '/cards/flip_3.jpg',
-    desc: '¡TERROR! Debes levantar 3 vasos en este mismo turno.'
-  },
-  {
-    id: 'row_4',
-    kind: 'bad',
-    title: 'FILA DE 4',
-    image: '/cards/row_4.svg',
-    desc: '¡PELIGRO! Elige una fila y se levantarán 4 vasos en línea a la vez.'
-  },
-  {
-    id: 'square_4',
-    kind: 'bad',
-    title: 'CUADRADO 2×2',
-    image: '/cards/square_4.svg',
-    desc: '¡TRAMPA! Elige un sector y se levantará un bloque cuadrado de 4 vasos (2×2).'
-  },
-  {
     id: 'forced_random',
     kind: 'bad',
+    rarity: 'common',
+    rarityLabel: 'COMÚN',
     title: 'MANO DEL DESTINO',
     image: '/cards/forced_random.jpg',
-    desc: '¡Sin elegir! Un vaso al azar se levantará por ti ahora mismo.'
+    tag: '🎲 1 vaso al azar',
+    desc: '¡No puedes elegir! La mano del destino levanta 1 vaso totalmente aleatorio por ti.'
+  },
+  {
+    id: 'rush_pick',
+    kind: 'bad',
+    rarity: 'common',
+    rarityLabel: 'COMÚN',
+    title: 'CONTRA RELOJ',
+    image: '/cards/rush_pick.svg',
+    tag: '⏱️ Solo 7 segundos',
+    desc: '¡Pánico total! Tienes solo 7 segundos para elegir un vaso o se elegirá al azar.'
   },
   {
     id: 'add_spider',
     kind: 'bad',
+    rarity: 'common',
+    rarityLabel: 'COMÚN',
     title: 'ARAÑA IA SALVAJE',
     image: '/cards/add_spider.jpg',
-    desc: 'La IA mete 1 araña furiosa extra en la mesa y debes elegir un vaso.'
+    tag: '🕷️ +1 Araña IA + elegir',
+    desc: 'La IA esconde 1 araña furiosa extra en la mesa y además debes elegir 1 vaso.'
+  },
+  {
+    id: 'double_pick',
+    kind: 'bad',
+    rarity: 'rare',
+    rarityLabel: 'RARA',
+    title: 'DOBLE VASO',
+    image: '/cards/double_pick.jpg',
+    tag: '💀 Abrir 2 vasos',
+    desc: 'Mala suerte... ¡Debes levantar 2 vasos seguidos en este mismo turno!'
+  },
+  {
+    id: 'direct_bite',
+    kind: 'bad',
+    rarity: 'rare',
+    rarityLabel: 'RARA',
+    title: 'MORDIDA RÁPIDA',
+    image: '/cards/direct_bite.svg',
+    tag: '🩸 -1 Vida directa',
+    desc: '¡Una araña cae directo del techo sobre ti y te quita 1 vida (o rompe tu escudo)!'
+  },
+  {
+    id: 'flip_3',
+    kind: 'bad',
+    rarity: 'epic',
+    rarityLabel: 'ÉPICA',
+    title: 'FLIP 3',
+    image: '/cards/flip_3.jpg',
+    tag: '🔥 Abrir 3 vasos',
+    desc: '¡TERROR PURO! Debes levantar 3 vasos seguidos en este mismo turno.'
+  },
+  {
+    id: 'row_4',
+    kind: 'bad',
+    rarity: 'epic',
+    rarityLabel: 'ÉPICA',
+    title: 'FILA DE 4',
+    image: '/cards/row_4.svg',
+    tag: '➡️ 4 vasos en fila',
+    desc: '¡PELIGRO MÁXIMO! Elige una fila y se abrirán 4 vasos en línea al mismo tiempo.'
+  },
+  {
+    id: 'square_4',
+    kind: 'bad',
+    rarity: 'epic',
+    rarityLabel: 'ÉPICA',
+    title: 'CUADRADO 2×2',
+    image: '/cards/square_4.svg',
+    tag: '🟧 4 vasos en cuadro',
+    desc: '¡TRAMPA MORTAL! Elige un sector y se abrirá un bloque cuadrado de 4 vasos (2×2).'
   }
 ];
 
@@ -119,7 +192,6 @@ function getGridDimensions(gridSize) {
   return { rows: 5, cols: 6, total: 30 };
 }
 
-// Compute the exact 4 cup indices for row_4 or square_4 given an anchor cup index
 function getPatternCupIndices(anchorIndex, pattern, rows, cols) {
   const r = Math.floor(anchorIndex / cols);
   const c = anchorIndex % cols;
@@ -147,6 +219,35 @@ function getPatternCupIndices(anchorIndex, pattern, rows, cols) {
   return [anchorIndex];
 }
 
+// Weighted rarity picker: Early game favors simple (common) cards; strong (rare/epic) cards ramp up as match progresses!
+function pickWeightedCard(cards, progress01) {
+  if (!cards || cards.length === 0) return null;
+  const p = Math.max(0, Math.min(1, progress01));
+
+  // Common starts dominant (~76%) and drops to ~28% late game
+  // Rare starts ~18% and rises to ~38%
+  // Epic starts very rare (~6%) and climbs to ~34% late game to finish the match!
+  const tierWeight = {
+    common: 76 - p * 48,
+    rare: 18 + p * 20,
+    epic: 6 + p * 28
+  };
+
+  let total = 0;
+  const weights = cards.map((card) => {
+    const w = tierWeight[card.rarity] || 20;
+    total += w;
+    return w;
+  });
+
+  let roll = Math.random() * total;
+  for (let i = 0; i < cards.length; i++) {
+    roll -= weights[i];
+    if (roll <= 0) return cards[i];
+  }
+  return cards[cards.length - 1];
+}
+
 class SpiderRoom {
   constructor(code, io, onEmpty, getDefaultSoundsFn) {
     this.code = code;
@@ -172,13 +273,16 @@ class SpiderRoom {
     this.turnOrder = [];
     this.currentTurnIndex = 0;
 
-    // Action Pack odds: slightly more likely to be BAD (44% Good / 56% Bad)
+    // Action Pack state (single-match escalation!)
     this.turnStage = 'pick_cup'; // choose | pack_reveal | pick_cup | card_peek | pick_pattern
-    this.pickPattern = null; // null | 'row_4' | 'square_4'
-    this.packGoodChance = 44;
+    this.pickPattern = null;
+    this.packGoodChance = 44; // Slightly more likely to be BAD (44/56)
+    this.suddenDeathCards = false; // True if 0 cups remain and 2+ players still alive
+    this.onlySpidersAnnounced = false;
     this.picksRemaining = 1;
     this.activePackCard = null;
     this.pendingCardRef = null;
+    this.cardRevealEndsAt = null;
 
     this.resolving = false;
     this.phaseEndsAt = null;
@@ -187,12 +291,17 @@ class SpiderRoom {
     this.winnerId = null;
   }
 
+  getMatchProgress() {
+    if (this.cups.length === 0) return 0;
+    const opened = this.cups.filter((c) => c.opened).length;
+    return opened / this.cups.length;
+  }
+
   pickDefaultSoundUrl(preferredId = 'random', isAI = false) {
     const sounds = this.getDefaultSounds();
     if (!sounds || sounds.length === 0) return null;
 
     if (isAI) {
-      // Prefer fnfa.mp3 for loud scary AI screamer if available!
       const fnaf = sounds.find((s) => s.id.toLowerCase().includes('fnfa') || s.id.toLowerCase().includes('fnaf'));
       if (fnaf) return fnaf.url;
     }
@@ -390,6 +499,8 @@ class SpiderRoom {
     this.round = 1;
     this.winnerId = null;
     this.packGoodChance = 44;
+    this.suddenDeathCards = false;
+    this.onlySpidersAnnounced = false;
 
     for (const p of this.players.values()) {
       p.alive = true;
@@ -417,6 +528,7 @@ class SpiderRoom {
     this.activePackCard = null;
     this.pendingCardRef = null;
     this.pickPattern = null;
+    this.suddenDeathCards = false;
     for (const [id, p] of this.players.entries()) {
       if (!p.isBot && !p.connected) {
         this.players.delete(id);
@@ -606,24 +718,33 @@ class SpiderRoom {
     return this.turnOrder[this.currentTurnIndex] || null;
   }
 
-  checkBoardRefillNeeded() {
+  // SINGLE-MATCH GUARANTEE: Never resets the board to Round 2!
+  // If only spider cups remain -> announce tension and keep going!
+  // If 0 cups remain -> switch straight into SUDDEN DEATH CARD DUEL until 1 survivor wins!
+  checkSuddenDeathState() {
     const closedCups = this.cups.filter((c) => !c.opened);
     const closedSafe = closedCups.filter((c) => c.spiders.length === 0);
-    if (closedCups.length <= 1 || closedSafe.length === 0) {
-      this.round += 1;
-      this.io.to(this.code).emit('board_refill', { round: this.round });
-      this.phaseTimer = setTimeout(() => {
-        this.startRoundIntro();
-      }, 2200);
-      return true;
+
+    if (closedCups.length === 0) {
+      if (!this.suddenDeathCards) {
+        this.suddenDeathCards = true;
+        this.io.to(this.code).emit('sudden_death_cards');
+      }
+      return 'cards_only';
     }
-    return false;
+
+    if (closedSafe.length === 0 && !this.onlySpidersAnnounced) {
+      this.onlySpidersAnnounced = true;
+      this.io.to(this.code).emit('only_spiders_left');
+    }
+
+    return 'normal';
   }
 
   beginTurn() {
     this.clearTimers();
     if (this.phase !== 'playing') return;
-    if (this.checkBoardRefillNeeded()) return;
+    if (this.checkWinCondition()) return;
 
     const activePlayer = this.players.get(this.getCurrentTurnPlayerId());
     if (!activePlayer || !activePlayer.alive) {
@@ -631,11 +752,37 @@ class SpiderRoom {
       return;
     }
 
+    const mode = this.checkSuddenDeathState();
+
     this.resolving = false;
     this.picksRemaining = 1;
     this.pickPattern = null;
     this.activePackCard = null;
     this.pendingCardRef = null;
+
+    if (mode === 'cards_only') {
+      // Zero cups left -> Sudden Death Card Duel (100% resolves the match right here!)
+      this.turnStage = 'choose';
+      const chooseMs = 15000;
+      this.phaseEndsAt = Date.now() + chooseMs;
+      this.broadcastState();
+
+      if (activePlayer.isBot) {
+        const t = setTimeout(() => {
+          if (this.phase === 'playing' && this.turnStage === 'choose') {
+            this.openActionPack(activePlayer);
+          }
+        }, 1200);
+        this.botTimers.push(t);
+      } else {
+        this.phaseTimer = setTimeout(() => {
+          if (this.phase === 'playing' && this.turnStage === 'choose') {
+            this.openActionPack(activePlayer);
+          }
+        }, chooseMs);
+      }
+      return;
+    }
 
     if (this.settings.actionPacks) {
       this.turnStage = 'choose';
@@ -647,7 +794,9 @@ class SpiderRoom {
         const delay = 1100 + Math.random() * 1100;
         const t = setTimeout(() => {
           if (this.phase !== 'playing' || this.turnStage !== 'choose') return;
-          const packBias = this.packGoodChance >= 54 ? 0.52 : 0.42;
+          // If only spider cups remain, bots smartly prefer Action Pack!
+          const closedSafe = this.cups.filter((c) => !c.opened && c.spiders.length === 0).length;
+          const packBias = closedSafe === 0 ? 0.78 : this.packGoodChance >= 54 ? 0.52 : 0.42;
           if (Math.random() < packBias) {
             this.chooseTurnAction(activePlayer.id, 'pack');
           } else {
@@ -675,12 +824,12 @@ class SpiderRoom {
 
     this.clearTimers();
 
-    if (choice === 'cup') {
+    if (choice === 'cup' && !this.suddenDeathCards) {
       this.enterPickCupStage(player, 24000);
       return;
     }
 
-    if (choice === 'pack') {
+    if (choice === 'pack' || this.suddenDeathCards) {
       this.openActionPack(player);
     }
   }
@@ -690,37 +839,57 @@ class SpiderRoom {
     this.turnStage = 'pack_reveal';
     player.stats.packsOpened += 1;
 
+    const progress = this.getMatchProgress();
+    const closedCups = this.cups.filter((c) => !c.opened);
+    const closedEmpty = closedCups.filter((c) => c.spiders.length === 0);
+    const closedSpiders = closedCups.filter((c) => c.spiders.length > 0);
+
     const roll = Math.random() * 100;
     const isGood = roll < this.packGoodChance;
 
     let card;
-    if (isGood) {
-      const closedSpiders = this.cups.filter((c) => !c.opened && c.spiders.length > 0);
+    if (this.suddenDeathCards) {
+      // Sudden Death Card Duel pool (decisive cards only so match ALWAYS ends!)
+      if (isGood) {
+        const sdGoods = GOOD_CARDS.filter((c) => ['venom_dart', 'shield', 'skip_turn'].includes(c.id));
+        card = pickWeightedCard(sdGoods, 1.0) || GOOD_CARDS[GOOD_CARDS.length - 1];
+        this.packGoodChance = Math.max(26, this.packGoodChance - 5);
+      } else {
+        card = BAD_CARDS.find((c) => c.id === 'direct_bite');
+        this.packGoodChance = Math.min(68, this.packGoodChance + 4);
+      }
+    } else if (isGood) {
       const validGoods = GOOD_CARDS.filter((c) => {
         if (c.id === 'radar' && closedSpiders.length === 0) return false;
+        if (c.id === 'reveal_safe' && closedEmpty.length === 0) return false;
+        if (c.id === 'peek' && closedCups.length === 0) return false;
         return true;
       });
-      card = validGoods[Math.floor(Math.random() * validGoods.length)] || GOOD_CARDS[0];
+      card = pickWeightedCard(validGoods, progress) || GOOD_CARDS[0];
       this.packGoodChance = Math.max(26, this.packGoodChance - 5);
     } else {
-      const closedEmpty = this.cups.filter((c) => !c.opened && c.spiders.length === 0);
-      const closedCups = this.cups.filter((c) => !c.opened);
       const validBads = BAD_CARDS.filter((c) => {
         if (c.id === 'double_pick' && closedCups.length < 2) return false;
         if (c.id === 'flip_3' && closedCups.length < 3) return false;
         if ((c.id === 'row_4' || c.id === 'square_4') && closedCups.length < 4) return false;
         if (c.id === 'add_spider' && closedEmpty.length === 0) return false;
+        if ((c.id === 'forced_random' || c.id === 'rush_pick') && closedCups.length === 0) return false;
         return true;
       });
-      card = validBads[Math.floor(Math.random() * validBads.length)] || BAD_CARDS[0];
+      card = pickWeightedCard(validBads, progress) || BAD_CARDS[0];
       this.packGoodChance = Math.min(68, this.packGoodChance + 4);
     }
+
+    // Extra +3s reading time so players can enjoy the art & read details clearly!
+    const revealDurationMs = player.isBot ? 5200 : 7400;
+    this.cardRevealEndsAt = Date.now() + revealDurationMs;
 
     this.activePackCard = {
       ...card,
       playerId: player.id,
       playerName: player.name,
-      playerColor: player.color
+      playerColor: player.color,
+      endsAt: this.cardRevealEndsAt
     };
     this.pendingCardRef = { player, card };
 
@@ -733,14 +902,13 @@ class SpiderRoom {
     });
     this.broadcastState();
 
-    const autoDelay = player.isBot ? 2500 : 4400;
     this.phaseTimer = setTimeout(() => {
       if (this.pendingCardRef) {
         const { player: pRef, card: cRef } = this.pendingCardRef;
         this.pendingCardRef = null;
         this.applyActionPackCard(pRef, cRef);
       }
-    }, autoDelay);
+    }, revealDurationMs);
   }
 
   confirmPackCard(socketId) {
@@ -755,6 +923,7 @@ class SpiderRoom {
   applyActionPackCard(player, card) {
     this.resolving = false;
     this.activePackCard = null;
+    this.cardRevealEndsAt = null;
 
     if (card.id === 'shield') {
       player.shield = true;
@@ -770,6 +939,25 @@ class SpiderRoom {
       return;
     }
 
+    if (card.id === 'reveal_safe') {
+      const emptyCups = this.cups.filter((c) => !c.opened && c.spiders.length === 0);
+      if (emptyCups.length > 0) {
+        const target = emptyCups[Math.floor(Math.random() * emptyCups.length)];
+        target.opened = true;
+        target.openedBy = player.id;
+        player.stats.safePicks += 1;
+        this.io.to(this.code).emit('powerup_used', {
+          playerId: player.id,
+          playerName: player.name,
+          type: 'reveal_safe',
+          cupIndex: target.index
+        });
+      }
+      this.broadcastState();
+      this.phaseTimer = setTimeout(() => this.advanceTurn(), 1200);
+      return;
+    }
+
     if (card.id === 'heal') {
       if (player.lives < this.settings.lives) {
         player.lives += 1;
@@ -779,6 +967,36 @@ class SpiderRoom {
       this.io.to(this.code).emit('powerup_used', { playerId: player.id, playerName: player.name, type: 'heal' });
       this.broadcastState();
       this.phaseTimer = setTimeout(() => this.advanceTurn(), 1100);
+      return;
+    }
+
+    if (card.id === 'venom_dart') {
+      // Deals 1 direct life damage to a random alive opponent!
+      const rivals = [...this.players.values()].filter((p) => p.alive && p.id !== player.id);
+      if (rivals.length > 0) {
+        const victim = rivals[Math.floor(Math.random() * rivals.length)];
+        let blocked = false;
+        if (victim.shield) {
+          victim.shield = false;
+          blocked = true;
+        } else {
+          victim.lives = Math.max(0, victim.lives - 1);
+          if (victim.lives <= 0) victim.alive = false;
+          player.stats.bitesInflicted += 1;
+        }
+        this.io.to(this.code).emit('powerup_used', {
+          playerId: player.id,
+          playerName: player.name,
+          targetName: victim.name,
+          blocked,
+          eliminated: !victim.alive,
+          type: 'venom_dart'
+        });
+      }
+      this.broadcastState();
+      this.phaseTimer = setTimeout(() => {
+        if (!this.checkWinCondition()) this.advanceTurn();
+      }, 1700);
       return;
     }
 
@@ -818,6 +1036,50 @@ class SpiderRoom {
     }
 
     // BAD CARDS!
+    if (card.id === 'direct_bite') {
+      let blockedByShield = false;
+      if (player.shield) {
+        player.shield = false;
+        blockedByShield = true;
+        player.stats.spidersSurvived += 1;
+      } else {
+        player.lives = Math.max(0, player.lives - 1);
+        if (player.lives <= 0) player.alive = false;
+      }
+
+      const scareUrl = this.pickDefaultSoundUrl('fnfa.mp3', true);
+      this.io.to(this.code).emit('cup_revealed', {
+        cupIndex: -1,
+        playerId: player.id,
+        playerName: player.name,
+        hasSpider: true,
+        delayedAmbush: false,
+        isAISpider: true,
+        spiderCount: 1,
+        ownerId: '__wild__',
+        ownerName: 'MORDIDA DEL TECHO',
+        ownerColor: '#ef4444',
+        isSelfBite: false,
+        blockedByShield,
+        eliminated: !player.alive,
+        remainingLives: player.lives,
+        scareAudio: null,
+        scareUrl,
+        scarePitch: 'normal'
+      });
+
+      this.broadcastState();
+      this.phaseTimer = setTimeout(() => {
+        if (!this.checkWinCondition()) this.advanceTurn();
+      }, 2400);
+      return;
+    }
+
+    if (card.id === 'rush_pick') {
+      this.enterPickCupStage(player, 7500);
+      return;
+    }
+
     if (card.id === 'double_pick') {
       this.picksRemaining = 2;
       this.enterPickCupStage(player, 24000);
@@ -868,16 +1130,19 @@ class SpiderRoom {
 
   enterPatternPickStage(player, pattern, durationMs = 22000) {
     this.clearTimers();
-    if (this.checkBoardRefillNeeded()) return;
+    const closed = this.cups.filter((c) => !c.opened);
+    if (closed.length === 0) {
+      this.advanceTurn();
+      return;
+    }
 
     this.turnStage = 'pick_pattern';
-    this.pickPattern = pattern; // 'row_4' | 'square_4'
+    this.pickPattern = pattern;
     this.resolving = false;
     this.phaseEndsAt = Date.now() + durationMs;
     this.broadcastState();
 
     if (player.isBot) {
-      const closed = this.cups.filter((c) => !c.opened);
       const pick = closed[Math.floor(Math.random() * closed.length)];
       const tHover = setTimeout(() => {
         if (this.phase === 'playing' && this.turnStage === 'pick_pattern') {
@@ -892,9 +1157,9 @@ class SpiderRoom {
       this.botTimers.push(tHover, tPick);
     } else {
       this.phaseTimer = setTimeout(() => {
-        const closed = this.cups.filter((c) => !c.opened);
-        if (closed.length > 0 && !this.resolving && this.turnStage === 'pick_pattern') {
-          this.handlePatternPick(player.id, closed[Math.floor(Math.random() * closed.length)].index);
+        const avail = this.cups.filter((c) => !c.opened);
+        if (avail.length > 0 && !this.resolving && this.turnStage === 'pick_pattern') {
+          this.handlePatternPick(player.id, avail[Math.floor(Math.random() * avail.length)].index);
         }
       }, durationMs);
     }
@@ -908,16 +1173,13 @@ class SpiderRoom {
 
     const { rows, cols } = getGridDimensions(this.settings.gridSize);
     const patternIndices = getPatternCupIndices(anchorIndex, this.pickPattern, rows, cols);
-    const targets = patternIndices
-      .map((i) => this.cups[i])
-      .filter((c) => c && !c.opened);
+    const targets = patternIndices.map((i) => this.cups[i]).filter((c) => c && !c.opened);
 
     if (targets.length === 0) return;
 
     this.clearTimers();
     this.resolving = true;
 
-    // Lift all 4 cups in the pattern simultaneously!
     const targetIndices = targets.map((c) => c.index);
     this.io.to(this.code).emit('cups_lifting_multi', {
       playerId: socketId,
@@ -944,7 +1206,6 @@ class SpiderRoom {
       }
     }
 
-    // Vanish all safe cups immediately
     for (const sc of safeCups) {
       this.io.to(this.code).emit('cup_revealed', {
         cupIndex: sc.index,
@@ -962,7 +1223,6 @@ class SpiderRoom {
       return;
     }
 
-    // One or more spiders were inside the 4-cup row/square!
     const shouldDelay = !player.shield && Math.random() < 0.35;
     if (shouldDelay) {
       for (const spCup of spiderCups) {
@@ -1022,7 +1282,6 @@ class SpiderRoom {
       ? null
       : this.pickDefaultSoundUrl(owner ? owner.scarePreset : 'random', isAISpider);
 
-    // Emit spider pop for every spider cup in the 4-cup block!
     spiderCups.forEach((spCup, idx) => {
       this.io.to(this.code).emit('cup_revealed', {
         cupIndex: spCup.index,
@@ -1093,7 +1352,11 @@ class SpiderRoom {
 
   enterPickCupStage(player, durationMs = 24000) {
     this.clearTimers();
-    if (this.checkBoardRefillNeeded()) return;
+    const closed = this.cups.filter((c) => !c.opened);
+    if (closed.length === 0) {
+      this.advanceTurn();
+      return;
+    }
 
     this.turnStage = 'pick_cup';
     this.pickPattern = null;
@@ -1215,7 +1478,8 @@ class SpiderRoom {
       this.broadcastState();
 
       this.phaseTimer = setTimeout(() => {
-        if (this.picksRemaining > 0) {
+        const remainingClosed = this.cups.filter((c) => !c.opened).length;
+        if (this.picksRemaining > 0 && remainingClosed > 0) {
           this.enterPickCupStage(player, 20000);
         } else {
           this.advanceTurn();
@@ -1279,7 +1543,8 @@ class SpiderRoom {
 
     this.phaseTimer = setTimeout(() => {
       if (!this.checkWinCondition()) {
-        if (player.alive && this.picksRemaining > 0) {
+        const remainingClosed = this.cups.filter((c) => !c.opened).length;
+        if (player.alive && this.picksRemaining > 0 && remainingClosed > 0) {
           this.enterPickCupStage(player, 20000);
         } else {
           this.advanceTurn();
@@ -1377,6 +1642,7 @@ class SpiderRoom {
         currentTurnPlayerId: activeTurnId,
         turnStage: this.turnStage,
         pickPattern: this.pickPattern,
+        suddenDeathCards: this.suddenDeathCards,
         packGoodChance: this.packGoodChance,
         picksRemaining: this.picksRemaining,
         activePackCard: this.activePackCard,

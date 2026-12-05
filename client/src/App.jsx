@@ -63,8 +63,12 @@ export default function App() {
       if (round > 1) showToast(`🔄 Ronda ${round} — ¡Reponiendo los vasos!`);
     });
 
-    socket.on('board_refill', () => {
-      showToast('🕷️ ¡Solo quedan arañas! Reponiendo la mesa...', 2200);
+    socket.on('only_spiders_left', () => {
+      showToast('🔥 ¡PELIGRO! ¡Solo quedan arañas en los vasos restantes!', 3600);
+    });
+
+    socket.on('sudden_death_cards', () => {
+      showToast('⚡ ¡DUELO FINAL DE CARTAS! Sin vasos: decide el ganador con Action Packs', 4000);
     });
 
     socket.on('spiders_scattered', () => {
@@ -138,20 +142,31 @@ export default function App() {
       );
     });
 
-    socket.on('powerup_used', ({ playerName, type, cupIndex, cupIndexB, silent }) => {
-      if (type === 'swap') {
-        sceneRef.current?.triggerSwapAnimation(cupIndex, cupIndexB);
-        if (!silent) showToast(`🔄 ¡${playerName} intercambió vasos de lugar!`);
-      } else if (type === 'shield') {
+    socket.on('powerup_used', ({ playerName, targetName, blocked, eliminated, type, cupIndex }) => {
+      if (type === 'shield') {
         soundEngine.playPowerup();
         showToast(`🛡️ ¡${playerName} activó un ESCUDO anti-arañas!`);
       } else if (type === 'heal') {
         soundEngine.playPowerup();
         showToast(`❤️ ¡${playerName} recuperó una vida extra!`);
+      } else if (type === 'reveal_safe') {
+        sceneRef.current?.triggerRadarDestroy(cupIndex);
+        soundEngine.playSafeCup();
+        showToast(`✨ ¡${playerName} despejó un vaso vacío con Pisada Segura!`);
+      } else if (type === 'venom_dart') {
+        soundEngine.playBadCard();
+        showToast(
+          blocked
+            ? `🛡️ ¡${targetName} bloqueó con su escudo el Dardo Venenoso de ${playerName}!`
+            : eliminated
+              ? `☠️ ¡${playerName} ELIMINÓ a ${targetName} con un Dardo Venenoso!`
+              : `☠️ ¡${playerName} le quitó 1 vida a ${targetName} con un Dardo Venenoso!`,
+          3400
+        );
       } else if (type === 'radar') {
         sceneRef.current?.triggerRadarDestroy(cupIndex);
         soundEngine.playPowerup();
-        showToast(`🎯 ¡${playerName} eliminó una araña con el Radar!`);
+        showToast(`🎯 ¡${playerName} eliminó una araña con el Exterminador!`);
       } else if (type === 'skip') {
         soundEngine.playPowerup();
         showToast(`⏭️ ¡${playerName} saltó su turno a salvo!`);

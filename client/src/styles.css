@@ -805,6 +805,73 @@ html, body, #root {
   box-shadow: 0 24px 65px rgba(0, 0, 0, 0.95), 0 0 45px rgba(239, 68, 68, 0.6);
 }
 
+.trading-card-frame.rarity-epic {
+  background: linear-gradient(135deg, #fef08a, #f59e0b, #fef9c3, #d97706);
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.95), 0 0 55px rgba(250, 204, 21, 0.65);
+}
+
+.trading-card-frame.rarity-rare {
+  background: linear-gradient(135deg, #e0f2fe, #38bdf8, #f0f9ff, #0284c7);
+}
+
+.trading-card-shine {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    115deg,
+    transparent 20%,
+    rgba(255, 255, 255, 0.35) 45%,
+    rgba(255, 255, 255, 0.08) 55%,
+    transparent 80%
+  );
+  transform: translateX(-120%);
+  animation: foilSweep 2.6s ease-in-out infinite;
+}
+
+@keyframes foilSweep {
+  0% { transform: translateX(-120%); }
+  55%, 100% { transform: translateX(130%); }
+}
+
+.trading-card-rarity {
+  position: absolute;
+  bottom: 10px;
+  right: 8px;
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 1px;
+  padding: 3px 9px;
+  border-radius: 99px;
+  background: rgba(0, 0, 0, 0.82);
+  border: 1.5px solid rgba(255, 255, 255, 0.65);
+  color: #fff;
+}
+
+.trading-card-rarity.rarity-epic {
+  border-color: #fde047;
+  color: #fde047;
+  box-shadow: 0 0 12px rgba(253, 224, 71, 0.6);
+}
+
+.trading-card-rarity.rarity-rare {
+  border-color: #38bdf8;
+  color: #7dd3fc;
+}
+
+.trading-card-effect-pill {
+  position: absolute;
+  bottom: 10px;
+  left: 8px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  padding: 3px 9px;
+  border-radius: 99px;
+  background: rgba(0, 0, 0, 0.82);
+  border: 1.5px solid rgba(255, 255, 255, 0.45);
+  color: #fff;
+}
+
 .trading-card-art-box {
   position: relative;
   width: 100%;

@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 450 600">
+  <defs>
+    <radialGradient id="bgSafe" cx="50%" cy="38%" r="72%">
+      <stop offset="0%" stop-color="#10b981"/>
+      <stop offset="55%" stop-color="#065f46"/>
+      <stop offset="100%" stop-color="#022c22"/>
+    </radialGradient>
+    <linearGradient id="cupSafe" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#991b1b"/>
+      <stop offset="40%" stop-color="#ef4444"/>
+      <stop offset="100%" stop-color="#7f1d1d"/>
+    </linearGradient>
+  </defs>
+  <rect width="450" height="600" fill="url(#bgSafe)"/>
+  <!-- Golden Sparkle Rays -->
+  <g fill="#fde047" opacity="0.22">
+    <polygon points="225,380 40,0 130,0"/>
+    <polygon points="225,380 320,0 410,0"/>
+    <polygon points="225,380 0,210 0,310"/>
+    <polygon points="225,380 450,210 450,310"/>
+  </g>
+  <!-- Happy Relieved Blue Bean -->
+  <g transform="translate(225,210)">
+    <rect x="-66" y="-82" width="132" height="175" rx="64" fill="#4da6ff" stroke="#111" stroke-width="8"/>
+    <path d="M -38 -18 Q -24 -34 -10 -18" stroke="#111" stroke-width="7" fill="none" stroke-linecap="round"/>
+    <path d="M 10 -18 Q 24 -34 38 -18" stroke="#111" stroke-width="7" fill="none" stroke-linecap="round"/>
+    <path d="M -26 12 Q 0 38 26 12 Z" fill="#111"/>
+    <path d="M -14 22 Q 0 32 14 22" fill="#ef4444"/>
+  </g>
+  <!-- Wooden Table -->
+  <polygon points="0,350 450,350 450,600 0,600" fill="#5c3317" stroke="#111" stroke-width="7"/>
+  <!-- Glowing Green Safe Circle on Table -->
+  <ellipse cx="225" cy="495" rx="95" ry="38" fill="rgba(74,222,128,0.28)" stroke="#4ade80" stroke-width="6"/>
+  <!-- Floating Tilted Empty Red Cup -->
+  <g transform="translate(225,405) rotate(-18)">
+    <path d="M -42 -54 L 42 -54 L 58 52 Q 0 68 -58 52 Z" fill="url(#cupSafe)" stroke="#111" stroke-width="6"/>
+    <ellipse cx="0" cy="52" rx="58" ry="18" fill="#1f2937" stroke="#fff" stroke-width="6"/>
+  </g>
+  <!-- Green Checkmark Sparkle Under Cup -->
+  <g transform="translate(225,498)">
+    <circle cx="0" cy="0" r="34" fill="#22c55e" stroke="#fff" stroke-width="5"/>
+    <path d="M -14 2 L -4 13 L 17 -12" stroke="#fff" stroke-width="8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <!-- Floating Sparkles -->
+  <g fill="#fef08a">
+    <polygon points="95,380 101,394 115,400 101,406 95,420 89,406 75,400 89,394"/>
+    <polygon points="355,370 361,384 375,390 361,396 355,410 349,396 335,390 349,384"/>
+  </g>
+</svg>
